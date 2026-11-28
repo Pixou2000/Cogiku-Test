@@ -1,0 +1,1009 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cogiku</title><style>
+:root{font-family:system-ui,-apple-system,sans-serif;color:#263242;background:#f4f5f7}*{box-sizing:border-box}body{margin:0}[hidden]{display:none!important}header{background:#243a53;color:white;padding:16px 20px}h1{font-size:1.35rem;margin:0}header small{opacity:.8}.wrap{max-width:1100px;margin:auto;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:18px}.panel{background:white;border:1px solid #d9dfe5;border-radius:12px;padding:15px;margin-bottom:14px}h2{font-size:1rem;margin:0 0 12px}button,select,input{font:inherit}button{border:1px solid #b9c5d1;background:white;border-radius:7px;padding:9px 10px;cursor:pointer}button:hover{background:#e9f2fa}button.active{background:#244b71;color:white}button:focus-visible,.cell:focus-visible,.clue:focus-visible{outline:3px solid #2781ce}select,input{padding:7px;border:1px solid #bac5d1;border-radius:6px;max-width:100%}.toolbar,.actions,.palette{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.board-wrap{overflow:auto;padding:20px 12px 26px}.board{display:grid;gap:0;width:max-content;margin:0 auto;position:relative;--cell:84px;--gap:34px;background:#b8c1cb;box-shadow:0 0 0 9px #b8c1cb;border-radius:2px}.cell{width:var(--cell);height:var(--cell);border:2px solid #fff;background:#d7dce2;border-radius:2px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;position:relative}.cell[style*="background: rgb(255, 255, 255)"],.cell[style*="background:#fff"]{box-shadow:inset 0 0 0 1px #b8c1cb}.cell.selected,.clue.selected{outline:3px solid #2481d1;outline-offset:1px;z-index:2}.cell .number{font-size:1.5rem;font-weight:750}.cell .name{font-size:.65rem}.clue{width:28px;height:28px;border:2px solid #fff;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;position:absolute;transform:translate(-50%,-50%);z-index:3;font-size:.78rem;font-weight:700;padding:0}.clue.negative:after{content:'';position:absolute;inset:1px;border:1.5px solid #df3947;border-radius:50%;pointer-events:none}.clue.empty{background:transparent;border:1px dashed #aeb9c5;color:#6e7b89;opacity:.65}
+.clue.empty:hover,.clue.empty.selected{opacity:1;background:#fff}
+.clue.empty.play{opacity:0;pointer-events:none}
+.cell.error-flash{outline:3px solid #df3947;outline-offset:-3px}.cell.error-mark{outline:4px solid #df3947;outline-offset:-4px;z-index:2}.clue.bad{box-shadow:0 0 0 3px #e95454}.clue.ok{box-shadow:0 0 0 2px #3ca66c}.corner{width:var(--gap);height:var(--gap)}.palette button{min-width:37px}.swatch{width:32px;height:32px;border-radius:50%;border:2px solid #fff;display:inline-block;vertical-align:middle}.swatch.white{border:2px solid #a3adb9}.clue .dot.white{border:1.5px solid #a3adb9}.swatch.active{outline:3px solid #3184d1;outline-offset:2px}.muted{color:#657385;font-size:.88rem}.status{padding:10px;border-radius:7px;background:#edf2f7;min-height:40px}.hint{font-size:.85rem;color:#536173}textarea{width:100%;height:110px;font-family:monospace;font-size:.8rem}.stack{display:grid;gap:10px}.wide{width:100%}label{font-size:.85rem}.palette .colorbtn{padding:4px;border:0;background:transparent}.palette .colorbtn.active{background:#d7eaff}.clue .dot{width:16px;height:16px;border-radius:50%;border:1px solid #fff} @media(max-width:750px){.wrap{display:block;padding:10px}.board{--cell:58px;--gap:25px}.clue{width:23px;height:23px;font-size:.65rem}.cell .number{font-size:1.15rem}.cell .name{font-size:.52rem}.clue{font-size:.62rem}.clue .dot{width:12px;height:12px}}
+@media(max-width:750px){.actions{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:5px;align-items:stretch}.actions button{font-size:clamp(10px,2.8vw,13px);padding:9px 5px;white-space:nowrap;min-width:0}}
+.records-table{overflow-x:auto;margin-bottom:12px}.records-table table{width:100%;border-collapse:collapse;font-size:.83rem}.records-table th,.records-table td{border-bottom:1px solid #d9dfe5;padding:6px 4px;text-align:left}.records-table th{color:#536173}.records-table .best{font-weight:700}
+
+/* V23 : accueil et espaces de travail épurés */
+body{background:#f3f6fa}header{padding:9px 14px}header h1{font-size:1.05rem}header small{display:none}
+.wrap{display:block;max-width:1200px;padding:10px;margin:auto}.wrap>section,.wrap>aside{display:none}
+#home-screen{max-width:510px;margin:25px auto;background:white;border:1px solid #d9dfe5;border-radius:16px;padding:22px;display:grid;gap:13px}
+.home-rules{border-top:1px solid #d9dfe5;padding-top:12px;font-size:.9rem;line-height:1.45}.home-rules h3{font-size:1rem;margin:9px 0 3px}.home-rules p{margin:4px 0}.home-rules ul{padding-left:19px;margin:7px 0}.home-rules li{margin:4px 0}#home-screen h2{font-size:1.3rem;margin:0}.home-brand{display:flex;align-items:center;gap:12px}.home-brand img{width:52px;height:52px;object-fit:contain;flex-shrink:0}.home-tagline{margin:0;color:#536173;line-height:1.45;font-size:.92rem}#home-screen button{padding:14px;text-align:left;font-weight:600}
+#work-screen{display:none}body.screen-home #home-screen{display:grid}body.screen-work #home-screen{display:none}body.screen-work #work-screen{display:block}
+.workbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}.workbar button{padding:7px 10px}.workbar .grow{flex:1}.workbar .muted{font-size:.8rem}
+#work-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(215px,280px);gap:14px;align-items:start}
+#work-main,#work-side{min-width:0}#work-main>.panel,#work-side>.panel{margin:0;padding:12px}
+#work-main .board-wrap{overflow:visible;padding:16px 6px 19px}#work-main .board{--cell:var(--adaptive-cell,58px);--gap:25px}
+#work-main .palette-area{margin-top:5px}#work-main #case-panel,#work-main #clue-panel{border:0;padding:5px 0;margin:0;box-shadow:none}
+#work-main #case-panel h2,#work-main #clue-panel h2{display:none}
+#work-main #case-panel .stack,#work-main #clue-panel .stack{gap:5px}
+#work-main .palette{gap:4px;justify-content:center}#work-main .palette button{padding:6px;min-width:35px}
+#work-main .palette-area label{display:block;font-size:.75rem;margin:3px 0}
+#work-main #case-panel .stack>div,#work-main #clue-panel .stack>div{text-align:center}
+#work-main #case-panel .stack>div>label,#work-main #clue-panel .stack>div>label{display:none}
+#work-main #case-panel .stack,#work-main #clue-panel .stack{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:7px}
+#work-main #negative{width:auto}
+#work-main .status{padding:6px 8px;min-height:0;margin:6px 0 0;font-size:.78rem}
+#work-main .hint{display:none}#work-main .actions{display:none}
+#work-side .stack{gap:7px}#work-side .panel{margin-bottom:8px}#work-side h2{font-size:.95rem}
+#work-side .actions{display:flex;flex-wrap:wrap;gap:6px}#work-side .actions button{font-size:.83rem;padding:7px}
+#work-side .tools-panel{display:grid;gap:8px}#work-side .tools-panel details{border-top:1px solid #e2e6ec;padding-top:8px}
+#work-side .tools-panel summary{cursor:pointer;font-weight:600;font-size:.88rem}
+#work-side .tools-panel details>div{padding-top:8px}
+#stats-screen{display:none;max-width:850px;margin:10px auto}body.screen-stats #home-screen{display:none}body.screen-stats #stats-screen{display:block}
+#stats-screen .panel{padding:16px}#stats-screen .records-table{max-height:380px;overflow:auto}
+#work-main #mode{font-weight:650}
+@media(max-width:800px){#work-layout{display:block}#work-side{display:none}#work-main>.panel{padding:5px 8px}#work-main .board-wrap{padding:13px 5px 16px}#work-main #case-panel .stack,#work-main #clue-panel .stack{gap:5px}#work-main .palette button{min-width:32px;padding:5px}#work-main .swatch{width:27px;height:27px}#work-main .status{font-size:.75rem}#work-main .clue{width:23px;height:23px;font-size:.65rem}}
+@media(min-width:801px){#work-main .board-wrap{min-height:250px}}
+#generation-screen{position:fixed;inset:0;z-index:200;background:rgba(20,35,53,.76);display:flex;align-items:center;justify-content:center;padding:20px}
+#generation-screen[hidden]{display:none!important}.generation-box{background:white;color:#23364c;border-radius:16px;padding:24px;max-width:460px;width:100%;box-shadow:0 12px 45px #0004}.generation-box h2{margin-top:0}.generation-track{height:10px;border-radius:10px;background:#e0e7ef;overflow:hidden;margin:16px 0}.generation-track>div{height:100%;background:#4185c7;width:0;transition:width .15s}.generation-box button{margin-top:10px}
+#work-save,#work-export{white-space:nowrap}@media(max-width:600px){#work-save,#work-export{padding:5px 7px;font-size:.78rem}.workbar{gap:4px}}
+
+/* V30 : exemple de grille 2×3 sur l'accueil */
+.home-example{margin:8px 0 13px;padding:12px 8px;background:#f4f7fa;border:1px solid #dce5ee;border-radius:12px}
+.home-example>p{margin:0 0 10px!important;font-weight:600;text-align:center}
+.example-pair{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap}
+.example-unit{display:flex;flex-direction:column;align-items:center;gap:5px}
+.example-unit>span{font-size:.82rem;font-weight:600;color:#33475b}
+.example-grid{--e:45px;position:relative;display:grid;grid-template-columns:repeat(2,var(--e));grid-template-rows:repeat(3,var(--e));gap:3px;padding:2px;background:#bdcbd7;border-radius:5px}
+.example-cell{display:grid;place-items:center;background:#e8ebef;border:1px solid #b3c0cc;border-radius:3px;color:#1f2937;font-size:1.12rem;font-weight:700}
+.example-cell.blue{background:#64a7e6}.example-cell.red{background:#ed6465}
+.example-clue{position:absolute;z-index:2;display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:#fff;border:1.5px solid #566779;color:#23354a;font-size:12px;font-weight:700;transform:translate(-50%,-50%)}
+.example-clue.h1{left:50%;top:17%}.example-clue.h2{left:50%;top:50%}.example-clue.h3{left:50%;top:83%}
+.example-clue.v1{left:25%;top:33.33%}.example-clue.v2{left:75%;top:33.33%}.example-clue.v3{left:25%;top:66.66%}.example-clue.v4{left:75%;top:66.66%}
+.example-clue.violet{background:#a078cb;color:#fff}
+.example-clue.purple{background:#a078cb;color:#fff}.example-clue.blue{background:#64a7e6}.example-clue.red{background:#ed6465}
+.example-arrow{font-size:1.5rem;color:#5b6c7d}
+@media(max-width:380px){.example-grid{--e:37px}.example-pair{gap:7px}.example-clue{width:20px;height:20px;font-size:11px}}
+
+/* V30 : liste visuelle des mélanges de couleurs */
+.mix-examples{margin:12px 0;padding:10px;border:1px solid #dce5ee;border-radius:10px;background:#f4f7fa}
+.mix-examples h4{margin:0 0 4px;font-size:1rem}
+.mix-examples>p{margin:0 0 8px!important;font-size:.83rem}
+.mix-row{display:flex;align-items:center;gap:8px;min-height:36px;padding:3px 0;border-bottom:1px solid #e0e6ed}
+.mix-row:last-child{border-bottom:0}
+.mix-cell{width:51px;height:31px;display:flex;align-items:center;justify-content:center;border:1px solid #7f8d9a;border-radius:4px;flex-shrink:0}
+.mix-cell span{font-size:.68rem;font-weight:600;color:#1c2937;text-shadow:0 1px 1px #ffffff88}
+.mix-cell[style*="#30343a"] span{color:white;text-shadow:none}
+.mix-plus,.mix-equals{font-size:.85rem;color:#506176}
+.mix-indicator{width:23px;height:23px;border:2px solid #566779;border-radius:50%;flex-shrink:0}
+.mix-name{font-size:.79rem;color:#33475b}
+@media(max-width:380px){.mix-row{gap:5px}.mix-cell{width:45px}}
+
+/* V32 : bibliothèque de grilles sur l'accueil */
+.library-panel{margin:12px 0;padding:12px;border:1px solid #dce5ee;border-radius:10px;background:#f4f7fa}
+.library-panel>strong{display:block;margin-bottom:5px}.library-panel p{margin:5px 0!important}
+.library-choices{display:flex;flex-wrap:wrap;gap:7px 14px;margin:8px 0}.library-choices label{font-size:.85rem;white-space:nowrap}
+#library-number{width:85px;max-width:100%;padding:6px}#library-number-label{display:block;margin:8px 0}#library-number-label[hidden]{display:none}
+/* V31 : règle essentielle avant l'exemple, légende visuelle des indices. */
+.home-unique{margin:8px 0 12px!important;font-weight:500}
+.example-clue.negative,.example-legend-circle.negative{border:3px solid #d62739;background:#fff;color:#23354a}
+.example-legend{display:grid;gap:7px;margin:12px auto 10px;max-width:390px;font-size:.8rem;color:#33475b}
+.example-legend>div{display:flex;align-items:center;gap:9px}
+.example-legend-circle{width:24px;height:24px;display:inline-grid;place-items:center;flex:0 0 24px;border-radius:50%;background:#fff;border:1.5px solid #566779;font-size:12px;font-weight:700;color:#23354a}
+.example-legend-circle.violet{background:#a078cb}
+/* V33 : messages superposés au plateau */
+.board .game-overlay{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;pointer-events:none;background:rgba(18,30,46,.57);border-radius:3px;text-align:center;padding:10px}
+.board .game-overlay .overlay-content{max-width:95%;background:rgba(255,255,255,.96);color:#21334a;padding:15px 18px;border-radius:13px;box-shadow:0 6px 24px #0005;font-weight:800;font-size:clamp(1.25rem,5vw,2.2rem);line-height:1.2}
+.board .game-overlay .overlay-detail{display:block;font-size:.72rem;font-weight:600;margin-top:7px;line-height:1.35}
+.board .game-overlay.error .overlay-content{color:#b42332}
+.board .game-overlay.lost .overlay-content{color:#b42332}
+.board .game-overlay.win .overlay-content{color:#147246}
+
+/* V43 : palettes avec stocks restants et cases grisées quand épuisées. */
+#work-main #numbers,#work-main #colors{gap:5px;flex-wrap:wrap}
+#work-main #numbers .stock-choice,#work-main #colors .stock-choice{
+  width:52px;min-width:52px;min-height:60px;padding:5px 3px 4px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  border:1px solid #bdc7d2;border-radius:8px;background:#fff;color:#23364c;
+}
+#work-main #numbers .stock-choice .stock-value{font-size:1.18rem;font-weight:750;line-height:25px}
+#work-main #colors .stock-choice .swatch{width:29px;height:29px;border-radius:5px;flex-shrink:0}
+#work-main .stock-dots{display:flex;justify-content:center;align-items:center;gap:3px;min-height:7px}
+#work-main .stock-dot{width:6px;height:6px;border-radius:50%;background:#525d6b;display:block}
+/* Un choix épuisé devient une case entièrement grise, sans chiffre ni couleur. */
+#work-main #numbers .stock-choice.stock-empty,
+#work-main #colors .stock-choice.stock-empty{
+  background:#cbd0d6!important;border-color:#aeb6c0;color:transparent;
+}
+#work-main .stock-choice.stock-empty .stock-value,
+#work-main .stock-choice.stock-empty .swatch,
+#work-main .stock-choice.stock-empty .stock-dots{visibility:hidden}
+#work-main .stock-choice:focus-visible{outline:3px solid #2781ce}
+@media(max-width:600px){#work-main #numbers .stock-choice,#work-main #colors .stock-choice{width:45px;min-width:45px;min-height:55px;padding:4px 2px;gap:4px}#work-main #colors .stock-choice .swatch{width:26px;height:26px}#work-main .stock-dot{width:5px;height:5px}}
+#home-saves[hidden],#work-saves[hidden]{display:none!important}.saved-row{display:flex;gap:6px;align-items:center;margin:6px 0}.saved-row button:first-child{flex:1;min-width:0;white-space:normal;text-align:left}.saved-row button:last-child{flex-shrink:0} .extra-screen{display:none;max-width:510px;margin:25px auto;background:white;border:1px solid #d9dfe5;border-radius:16px;padding:22px;gap:13px}body.screen-advanced #advanced-screen,body.screen-rules #rules-screen{display:grid}body.screen-advanced #home-screen,body.screen-rules #home-screen{display:none}#work-export{display:none!important}body.screen-campaign #home-screen{display:none}body.screen-campaign #camp-menu{display:grid}#camp-menu button{width:100%;white-space:normal;text-align:left}#camp-active[hidden],#camp-catalog[hidden]{display:none!important}#camp-active{display:grid;gap:8px}#camp-active p{margin:0}#camp-abandon{font-size:.85rem;color:#a52c2c}#camp-catalog{display:grid;gap:10px}#camp-catalog .camp-entry{display:grid;gap:8px;border:1px solid #d9dfe5;border-radius:12px;padding:12px} .camp-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.camp-heading h2{margin:0}#camp-start small{display:block;font-weight:400;color:#536477;margin-top:4px}body.screen-camp-history #home-screen{display:none}body.screen-camp-history #camp-history-screen{display:grid}#camp-history-list{display:grid;gap:12px}#camp-history-list details{border:1px solid #d9dfe5;border-radius:10px;padding:10px}#camp-history-list table{border-collapse:collapse}#camp-history-list td{padding:4px 2px;border-bottom:1px solid #ddd}#camp-history-list summary{cursor:pointer;font-weight:600}#camp-share-dialog{max-width:min(460px,85vw);border:1px solid #d9dfe5;border-radius:12px;padding:20px}#camp-share-link{width:100%;box-sizing:border-box;overflow-wrap:anywhere} .clue.assisted{outline:3px solid #16834b;outline-offset:2px}#work-hint[hidden]{display:none!important}
+#entry-modes{display:flex;justify-content:center;gap:6px;margin:4px auto 8px;max-width:340px}#entry-modes button{flex:1;padding:7px 10px;font-size:.9rem;font-weight:650}#value-mode.active{background:#2476c5;color:white}#candidate-toggle.active{background:#a65d00;color:white}#entry-modes button.active::before{content:'✓ ';}#work-main #case-panel.candidate-mode{background:#fff0cb;border-radius:10px;padding:8px 5px}#candidate-notice{text-align:center;color:#784400;font-size:.75rem;font-weight:650;margin:6px 0 0}#board.candidate-mode .cell.selected{outline-color:#d97706}#work-main #case-panel.candidate-mode #numbers .stock-choice .stock-value{font-size:.85rem}#work-main #case-panel.candidate-mode #colors .stock-choice .swatch{width:15px;height:15px;border-radius:50%}#work-main #case-panel.candidate-mode .stock-dots{display:none}
+.cell .mini-n,.cell .mini-c{position:absolute;left:2px;right:2px;display:flex;justify-content:center;align-items:center;gap:1px;pointer-events:none;flex-wrap:wrap;line-height:1}
+.cell .mini-n{top:30%;transform:translateY(-50%);font-size:clamp(7px,calc(var(--adaptive-cell, 58px) * .17),14px);font-weight:700}.cell .mini-c{top:70%;transform:translateY(-50%)}.cell .mini-dot{width:clamp(5px,calc(var(--adaptive-cell, 58px) * .14),12px);height:clamp(5px,calc(var(--adaptive-cell, 58px) * .14),12px);border:1px solid #777;border-radius:50%;box-shadow:0 0 0 1px #fff}
+#work-main #case-panel.candidate-mode #numbers .stock-choice,#work-main #case-panel.candidate-mode #colors .stock-choice{background:#000;color:#fff}
+#work-main #case-panel.candidate-mode .stock-dot{background:#fff}
+#work-main #case-panel.candidate-mode .swatch{outline:1px solid #aaa}
+#history-filters,.data-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:end}#history-filters label{display:grid;gap:3px;min-width:0;font-size:12px}#history-filters select{width:100%;min-width:0;box-sizing:border-box;padding:6px 3px;font-size:12px}#history-reset{font-size:12px;padding:4px 8px;margin:6px 0}.data-buttons{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}.data-buttons button{min-width:0;white-space:normal;overflow-wrap:anywhere}</style><link rel="manifest" href="./manifest.webmanifest"><meta name="theme-color" content="#243a53"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Cogiku"><link rel="apple-touch-icon" href="./cogiku-icon-192.png"></head><body><header><h1>Cogiku · Version 2.4.0</h1><small>Plateau, indices et vérification — prototype indépendant</small></header><main class="wrap"><section><div class="panel"><div class="toolbar"><label for="size">Format</label><select id="size"><option value="2x3" selected>2×3</option><option value="3x2">3×2</option><option value="3x3">3×3</option><option value="3x4">3×4</option><option value="4x3">4×3</option><option value="4x4">4×4</option><option value="4x5">4×5</option><option value="5x4">5×4</option><option value="5x5">5×5</option><option value="5x6">5×6</option></select><button id="new">Nouvelle grille vide</button><button id="generate">Générer une grille</button><button id="mode">Passer en mode jeu</button><span id="count" class="muted"></span><span id="library-attempt-label" class="muted" style="font-weight:700"></span><span id="mistakes" class="muted" style="font-weight:700">Erreurs : 0</span><span id="clock" class="muted" style="font-variant-numeric:tabular-nums;font-weight:700">⏱ 00:00</span></div><p class="hint">En préparation, sélectionne un emplacement d’indice puis choisis une somme ou un mélange (un second clic sur la même valeur efface l’indice). En jeu, remplis les cases. Les cases grises ne sont pas encore renseignées.</p><div class="board-wrap"><div id="board" class="board" aria-label="Plateau Cogiku"></div></div><div class="actions"><button id="undo">↶ Annuler</button><button id="check">Vérifier</button><button id="solve">Résoudre</button><button id="difficulty">Évaluer la difficulté</button><button id="clear">Effacer la sélection</button></div><p id="solver-result" class="hint" hidden></p><p id="difficulty-result" class="hint" hidden></p><p id="status" class="status" role="status">Choisis une case ou un emplacement d'indice.</p></div></section><aside><div class="panel" id="case-panel"><h2>Modifier une case</h2><div id="entry-modes" role="group" aria-label="Mode de saisie"><button id="value-mode" type="button" aria-pressed="true">Valeurs</button><button id="candidate-toggle" type="button" aria-pressed="false">Candidats</button></div><div class="stack"><div><label>Chiffre</label><div id="numbers" class="palette"></div></div><div><label>Couleur</label><div id="colors" class="palette"></div></div></div><p id="candidate-notice" hidden>Annotations uniquement — aucune erreur possible</p></div><div class="panel" id="clue-panel"><h2>Saisir un indice</h2><div class="stack"><div><label>Sommes possibles</label><div id="cluenumbers" class="palette"></div></div><div><label>Mélange de couleurs</label><div id="cluecolors" class="palette"></div></div><label><input type="checkbox" id="negative"> Indice négatif (cercle rouge)</label></div></div><div class="panel"><h2>Sauvegarder / reprendre</h2><div class="stack"><button id="save" class="wide">Sauvegarder sur cet appareil</button><button id="load" class="wide" aria-controls="work-saves" aria-expanded="false">Chargement partie en cours (0 en sauvegarde)</button><div id="work-saves" hidden></div><button id="export" class="wide">Exporter en fichier JSON</button><label>Importer une grille JSON <input type="file" id="import" accept=".json,application/json"></label></div><h2>Historique des parties et statistiques</h2><p class="muted">Chaque grille terminée est enregistrée automatiquement sur cet appareil.</p><div id="history-filters"><label>Catégorie<select id="history-format"><option value="">Tous</option><option value="2x3,3x2">2×3 / 3×2</option><option value="3x3">3×3</option><option value="3x4,4x3">3×4 / 4×3</option><option value="4x4">4×4</option><option value="4x5,5x4">4×5 / 5×4</option><option value="5x5">5×5</option><option value="5x6">5×6</option></select></label><label>Difficulté<select id="history-difficulty"><option value="">Tous</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option value="unknown">Non renseignée</option></select></label><label>Résultat<select id="history-result"><option value="">Tous</option><option value="won">Gagné</option><option value="clean">Sans erreur</option><option value="perfect">Sans erreur ni aide</option><option value="lost">Perdu</option></select></label></div><button id="history-reset" type="button">Réinitialiser les filtres</button><div id="stats-summary" class="muted"></div><div id="games-table" class="records-table"></div><h2>Records par format</h2><div id="records-table" class="records-table"></div><p id="record" class="muted"></p><p class="muted">La sauvegarde locale dépend du navigateur. Pour conserver une grille durablement ou changer d'appareil, exporte le fichier JSON.</p></div></aside></main><div id="home-screen"><div class="home-brand"><img src="./cogiku-icon-192.png" alt="Logo Cogiku"><h2>Cogiku</h2><span id="home-profile" class="muted" style="margin-left:auto;overflow-wrap:anywhere;text-align:right"></span></div><p class="home-tagline">Remplir chaque case d’une grille avec un chiffre et une couleur en respectant la logique des indices.</p><label for="home-size">Format de la grille</label><select id="home-size"><option value="2x3">2×3</option><option value="3x2">3×2</option><option value="3x3">3×3</option><option value="3x4">3×4</option><option value="4x3">4×3</option><option value="4x4">4×4</option><option value="4x5">4×5</option><option value="5x4">5×4</option><option value="5x5">5×5</option><option value="5x6">5×6</option></select><div class="library-panel"><strong>Bibliothèque de grilles</strong><p class="muted" id="library-info">Choisis une grille de la collection.</p><label><input type="checkbox" id="library-filter" disabled> Autoriser les indices négatifs</label><div class="library-choices"><label><input type="radio" name="library-choice" value="random" checked> Au hasard</label><label><input type="radio" name="library-choice" value="next"> Non encore résolue</label><label><input type="radio" name="library-choice" value="number"> Par numéro</label></div><label id="library-number-label" hidden>Numéro <input id="library-number" type="number" min="1" value="1" step="1" inputmode="numeric"></label><button id="home-library">▤ Jouer une grille de la bibliothèque</button><p id="library-message" class="muted" role="status"></p></div><button id="home-load" aria-controls="home-saves" aria-expanded="false">Chargement partie en cours (0 en sauvegarde)</button><div id="home-saves" hidden></div><button id="camp-start" class="wide">Campagne</button><button id="home-stats">▤ Historique et records</button><button id="home-rules-button">But et règles du jeu</button><button id="home-advanced">Fonctions avancées</button></div>
+<div id="advanced-screen" class="extra-screen"><button id="advanced-home">← Accueil</button><h2>Fonctions avancées</h2><button id="profile-edit">Modifier mon pseudo</button><button id="profiles-manage">Gestion des joueurs</button><label for="advanced-size">Format de la grille</label><select id="advanced-size"><option value="2x3">2×3</option><option value="3x2">3×2</option><option value="3x3">3×3</option><option value="3x4">3×4</option><option value="4x3">4×3</option><option value="4x4">4×4</option><option value="4x5">4×5</option><option value="5x4">5×4</option><option value="5x5">5×5</option><option value="5x6">5×6</option></select><button id="home-new">▦ Nouvelle grille vide</button><button id="home-generate">✦ Générer une grille</button><label class="muted">Importer une grille JSON <input type="file" id="home-import" accept=".json,application/json"></label><section id="data-management"><strong>Gestion des données</strong><div class="stack" style="margin-top:10px"><div class="data-buttons"><button id="export-all">Exporter le joueur actif</button><button id="import-all">Importer dans le joueur actif</button><button id="backup-profiles">Sauvegarder tous les joueurs</button><button id="restore-profiles">Restaurer tous les joueurs</button></div><input id="profiles-file" type="file" accept=".json,application/json" hidden><input id="all-file" type="file" accept=".json,application/json" hidden><p class="muted">Choisis un fichier dans iCloud Drive ou un autre dossier partagé. Les données importées sont fusionnées avec celles de cet appareil.</p><p id="data-dates" class="muted"></p><p id="data-status" role="status" aria-live="polite"></p></div></section></div><div id="rules-screen" class="extra-screen"><button id="rules-home">← Accueil</button><section class="home-rules" aria-label="But et règles du jeu"><h3>But du jeu</h3><p>Compléter chaque case avec un chiffre et une couleur, en respectant tous les indices entre les cases.</p><p class="home-unique">Chaque combinaison <strong>chiffre + couleur</strong> apparaît exactement une fois dans la grille.</p><div class="home-example" aria-label="Exemple de grille 2 par 3 avant et après résolution"><p>Exemple de grille 2×3</p><div class="example-pair"><div class="example-unit"><span>À compléter</span><div class="example-grid"><div class="example-cell"></div><div class="example-cell"></div><div class="example-cell"></div><div class="example-cell"></div><div class="example-cell"></div><div class="example-cell"></div><i class="example-clue h1">3</i><i class="example-clue h2 violet" aria-label="indice violet"></i><i class="example-clue h3 negative" aria-label="Indice négatif : somme 4 interdite">4</i><i class="example-clue v1 blue" aria-label="indice bleu"></i><i class="example-clue v2 red" aria-label="indice rouge"></i><i class="example-clue v3 blue" aria-label="indice bleu"></i><i class="example-clue v4 red" aria-label="indice rouge"></i></div></div><span class="example-arrow" aria-hidden="true">→</span><div class="example-unit"><span>Solution</span><div class="example-grid"><div class="example-cell blue">1</div><div class="example-cell red">2</div><div class="example-cell blue">3</div><div class="example-cell red">1</div><div class="example-cell blue">2</div><div class="example-cell red">3</div><i class="example-clue h1">3</i><i class="example-clue h2 violet" aria-label="indice violet"></i><i class="example-clue h3 negative" aria-label="Indice négatif : somme 4 interdite">4</i><i class="example-clue v1 blue" aria-label="indice bleu"></i><i class="example-clue v2 red" aria-label="indice rouge"></i><i class="example-clue v3 blue" aria-label="indice bleu"></i><i class="example-clue v4 red" aria-label="indice rouge"></i></div></div></div><div class="example-legend" aria-label="Légende des trois types d’indices">
+<div><span class="example-legend-circle">3</span><span><strong>1. Indice numérique</strong> : somme des deux chiffres.</span></div>
+<div><span class="example-legend-circle violet"></span><span><strong>2. Indice couleur</strong> : mélange des deux couleurs.</span></div>
+<div><span class="example-legend-circle negative">4</span><span><strong>3. Indice négatif</strong> : valeur interdite (contour rouge).</span></div>
+</div><p class="muted" style="text-align:center;font-size:.79rem">Les indices sont identiques dans les deux grilles ; seuls les chiffres et les couleurs des cases sont à trouver.</p></div><h3>Règles</h3><ul><li>Un indice numérique indique la <strong>somme</strong> des chiffres des deux cases voisines.</li><li>Un indice coloré indique le <strong>mélange</strong> de leurs couleurs : bleu + jaune = vert, bleu + rouge = violet, rouge + jaune = orange.</li><li>Le blanc est neutre dans un mélange ; le noir l'emporte sur les autres couleurs. Deux couleurs identiques donnent cette même couleur.</li><li>Un indice entouré de <strong>rouge</strong> est négatif : la somme ou le mélange indiqué est <strong>interdit</strong>.</li><li>Un emplacement sans indice n'impose aucune contrainte.</li></ul><div class="mix-examples" aria-label="Exemples de mélanges de couleurs"><h4>Exemples de mélanges</h4><p class="muted">Deux cases voisines et le cercle d’indice obtenu :</p><div class="mix-row"><span class="mix-cell" style="background:#64a7e6" title="bleu"><span>bleu</span></span><span class="mix-plus">+</span><span class="mix-cell" style="background:#ed6465" title="rouge"><span>rouge</span></span><span class="mix-equals">→</span><span class="mix-indicator" style="background:#a078cb" title="Indice violet" aria-label="Indice violet"></span><span class="mix-name">violet</span></div><div class="mix-row"><span class="mix-cell" style="background:#64a7e6" title="bleu"><span>bleu</span></span><span class="mix-plus">+</span><span class="mix-cell" style="background:#f4d64e" title="jaune"><span>jaune</span></span><span class="mix-equals">→</span><span class="mix-indicator" style="background:#65b67e" title="Indice vert" aria-label="Indice vert"></span><span class="mix-name">vert</span></div><div class="mix-row"><span class="mix-cell" style="background:#ed6465" title="rouge"><span>rouge</span></span><span class="mix-plus">+</span><span class="mix-cell" style="background:#f4d64e" title="jaune"><span>jaune</span></span><span class="mix-equals">→</span><span class="mix-indicator" style="background:#ef9b40" title="Indice orange" aria-label="Indice orange"></span><span class="mix-name">orange</span></div><div class="mix-row"><span class="mix-cell" style="background:#fff" title="blanc"><span>blanc</span></span><span class="mix-plus">+</span><span class="mix-cell" style="background:#64a7e6" title="bleu"><span>bleu</span></span><span class="mix-equals">→</span><span class="mix-indicator" style="background:#64a7e6" title="Indice bleu" aria-label="Indice bleu"></span><span class="mix-name">bleu</span></div><div class="mix-row"><span class="mix-cell" style="background:#fff" title="blanc"><span>blanc</span></span><span class="mix-plus">+</span><span class="mix-cell" style="background:#ed6465" title="rouge"><span>rouge</span></span><span class="mix-equals">→</span><span class="mix-indicator" style="background:#ed6465" title="Indice rouge" aria-label="Indice rouge"></span><span class="mix-name">rouge</span></div><div class="mix-row"><span class="mix-cell" style="background:#fff" title="blanc"><span>blanc</span></span><span class="mix-plus">+</span><span class="mix-cell" style="background:#f4d64e" title="jaune"><span>jaune</span></span><span class="mix-equals">→</span><span class="mix-indicator" style="background:#f4d64e" title="Indice jaune" aria-label="Indice jaune"></span><span class="mix-name">jaune</span></div><div class="mix-row"><span class="mix-cell" style="background:#fff" title="blanc"><span>blanc</span></span><span class="mix-plus">+</span><span class="mix-cell" style="background:#30343a" title="noir"><span>noir</span></span><span class="mix-equals">→</span><span class="mix-indicator" style="background:#30343a" title="Indice noir" aria-label="Indice noir"></span><span class="mix-name">noir</span></div><div class="mix-row"><span class="mix-cell" style="background:#30343a" title="noir"><span>noir</span></span><span class="mix-plus">+</span><span class="mix-cell" style="background:#64a7e6" title="bleu"><span>bleu</span></span><span class="mix-equals">→</span><span class="mix-indicator" style="background:#30343a" title="Indice noir" aria-label="Indice noir"></span><span class="mix-name">noir</span></div><div class="mix-row"><span class="mix-cell" style="background:#30343a" title="noir"><span>noir</span></span><span class="mix-plus">+</span><span class="mix-cell" style="background:#ed6465" title="rouge"><span>rouge</span></span><span class="mix-equals">→</span><span class="mix-indicator" style="background:#30343a" title="Indice noir" aria-label="Indice noir"></span><span class="mix-name">noir</span></div><div class="mix-row"><span class="mix-cell" style="background:#30343a" title="noir"><span>noir</span></span><span class="mix-plus">+</span><span class="mix-cell" style="background:#f4d64e" title="jaune"><span>jaune</span></span><span class="mix-equals">→</span><span class="mix-indicator" style="background:#30343a" title="Indice noir" aria-label="Indice noir"></span><span class="mix-name">noir</span></div><div class="mix-row"><span class="mix-cell" style="background:#64a7e6" title="bleu"><span>bleu</span></span><span class="mix-plus">+</span><span class="mix-cell" style="background:#64a7e6" title="bleu"><span>bleu</span></span><span class="mix-equals">→</span><span class="mix-indicator" style="background:#64a7e6" title="Indice bleu" aria-label="Indice bleu"></span><span class="mix-name">bleu</span></div><div class="mix-row"><span class="mix-cell" style="background:#ed6465" title="rouge"><span>rouge</span></span><span class="mix-plus">+</span><span class="mix-cell" style="background:#ed6465" title="rouge"><span>rouge</span></span><span class="mix-equals">→</span><span class="mix-indicator" style="background:#ed6465" title="Indice rouge" aria-label="Indice rouge"></span><span class="mix-name">rouge</span></div><div class="mix-row"><span class="mix-cell" style="background:#f4d64e" title="jaune"><span>jaune</span></span><span class="mix-plus">+</span><span class="mix-cell" style="background:#f4d64e" title="jaune"><span>jaune</span></span><span class="mix-equals">→</span><span class="mix-indicator" style="background:#f4d64e" title="Indice jaune" aria-label="Indice jaune"></span><span class="mix-name">jaune</span></div><div class="mix-row"><span class="mix-cell" style="background:#fff" title="blanc"><span>blanc</span></span><span class="mix-plus">+</span><span class="mix-cell" style="background:#fff" title="blanc"><span>blanc</span></span><span class="mix-equals">→</span><span class="mix-indicator" style="background:#fff" title="Indice blanc" aria-label="Indice blanc"></span><span class="mix-name">blanc</span></div><div class="mix-row"><span class="mix-cell" style="background:#30343a" title="noir"><span>noir</span></span><span class="mix-plus">+</span><span class="mix-cell" style="background:#30343a" title="noir"><span>noir</span></span><span class="mix-equals">→</span><span class="mix-indicator" style="background:#30343a" title="Indice noir" aria-label="Indice noir"></span><span class="mix-name">noir</span></div></div><p class="muted">Le format détermine les chiffres et les couleurs disponibles. Le niveau de difficulté logique est estimé séparément.</p><h3>Mini candidats</h3><p>En mode jeu, sélectionne <strong>Candidats</strong> pour noter des hypothèses ou <strong>Valeurs</strong> pour saisir des valeurs définitives. Le mode Candidats se reconnaît au fond orangé, aux palettes noires, aux petits chiffres et pastilles rondes, et au contour orange de la case sélectionnée. Un nouvel appui sur Candidats, un changement de case ou Annuler ne quitte pas ce mode : sélectionne explicitement Valeurs pour revenir à la saisie définitive. Une nouvelle partie ou une reprise démarre en mode Valeurs. Appuie sur un chiffre ou une couleur de la palette pour ajouter ou retirer le candidat. Les mini chiffres apparaissent en haut de la case et les pastilles de couleurs en bas.</p><ul><li>Les candidats sont entièrement manuels : aucune élimination automatique, aucune vérification et aucune modification des stocks.</li><li>Une saisie définitive correcte efface uniquement les candidats du même type. Les candidats de l’autre type restent disponibles tant que sa valeur définitive n’est pas saisie.</li><li>Annuler restaure les annotations précédentes. En mode Candidats, Effacer retire les annotations de la case sans effacer ses valeurs définitives.</li><li>Les annotations sont sauvegardées avec la partie, y compris en campagne. Elles ne constituent pas une aide et n’entraînent aucune pénalité.</li><li>Appuie à nouveau sur Candidats pour revenir à la saisie définitive.</li></ul><h3>Utilisation des indices négatifs</h3><p>Au départ, la case « Autoriser les indices négatifs » est grisée. Pour la déverrouiller, obtenez un record sans erreur et sans aide sur une grille 4×5 ou 5×4 (niveau 5), ou 5×6 (niveau 7).</p><p>Après un premier record sans erreur et sans aide en 5×6, la case est automatiquement cochée. Vous pouvez ensuite la décocher ou la recocher librement.</p><ul><li>Case décochée : seules les grilles sans indices négatifs sont proposées dans la bibliothèque et les nouvelles campagnes aléatoires.</li><li>Case cochée : les grilles avec ou sans indices négatifs sont autorisées.</li></ul><p>Le réglage est commun à l’accueil et au menu Campagne. Les parties sauvegardées et les campagnes déjà définies ou partagées conservent leurs grilles d’origine.</p><h3>Mode Campagne</h3><p>Trois types de campagnes permettent d’enchaîner des grilles de taille croissante :</p><ul><li><strong>Mini campagne (3 niveaux)</strong> : 2×3 → 3×3 → 3×4.</li><li><strong>Campagne courte (4 niveaux)</strong> : les trois premiers niveaux, puis 4×4.</li><li><strong>Campagne longue (7 niveaux)</strong> : les quatre premiers niveaux, puis 4×5 → 5×5 → 5×6.</li></ul><p>Pour les formats 2×3, 3×4 et 4×5, l’orientation est tirée au hasard : la grille peut aussi être respectivement 3×2, 4×3 ou 5×4.</p><p>Vous pouvez avoir une campagne de chaque type en cours simultanément. Depuis le menu Campagne, démarrez, reprenez ou abandonnez chaque campagne indépendamment. La progression, les chronos, les erreurs et le réglage des indices négatifs sont propres à chaque campagne. Le réglage est fixé au démarrage.</p><p>Aucune aide n’est disponible en campagne. La barre indique votre progression. Après trois erreurs, appuyez sur Relance pour recommencer la même grille. Temps de jeu, erreurs et tentatives restent cumulés. Vous pouvez sauvegarder et reprendre ultérieurement.</p><p>Le bilan indique les résultats de toutes les grilles de la campagne. Les records sont distingués par type de campagne et par autorisation des indices négatifs, puis classés par tentatives, erreurs et temps de jeu effectif.</p><p>Le pseudo est facultatif. Modifier son pseudo renomme les campagnes personnelles, sans changer leurs numéros ni leurs grilles. Les campagnes reçues gardent leur nom. Les campagnes portent votre pseudo (ou « Campagne ») suivi d’un numéro. Partagez leur lien pour jouer les mêmes grilles, ou retrouvez-les dans Mes campagnes et Campagnes reçues. Vous pouvez les rejouer sans changer leur numéro, à condition de ne pas avoir une campagne du même type en cours.</p></section></div><div id="generation-screen" hidden><div class="generation-box"><h2>Génération de la grille</h2><p id="generation-progress" role="status" aria-live="polite">Préparation…</p><div class="generation-track"><div id="generation-bar"></div></div><button id="generation-continue" hidden>Continuer</button></div></div><div id="work-screen"><div id="camp-progress" hidden></div><div class="workbar"><button id="go-home">← Accueil</button><strong id="work-title">Préparation</strong><span id="work-format" class="muted"></span><span id="work-clue-count" class="muted" aria-live="polite"></span><span id="work-difficulty" class="muted" aria-live="polite" hidden></span><span class="grow"></span><span id="work-clock" class="muted"></span><span id="work-errors" class="muted"></span><button id="work-play">Jouer ▶</button><button id="work-hint" hidden>Ajouter un indice (0/3)</button><button id="work-save" hidden>Sauvegarder</button><button id="work-export" hidden>Exporter</button><details id="mobile-options"><summary>☰ Options</summary><div id="mobile-tools"></div></details></div><div id="work-layout"><div id="work-main"><div class="panel" id="work-board-panel"><div class="board-wrap" id="work-board-slot"></div><div class="palette-area" id="work-palettes"></div><div id="work-status"></div></div></div><div id="work-side"><div class="panel tools-panel" id="desktop-tools"></div></div></div></div>
+<div id="camp-menu" class="extra-screen"><div class="camp-heading"><h2>Campagne</h2><span id="camp-profile" class="muted"></span></div><label><input type="checkbox" id="camp-negative" disabled> Autoriser les indices négatifs</label><div id="camp-slots" style="display:grid;gap:10px"></div><button id="camp-own">Mes campagnes</button><button id="camp-received">Campagnes reçues</button><button id="camp-number">Importer un lien de campagne</button><button id="camp-stats">Historique et records des campagnes</button><div id="camp-catalog" hidden></div><button id="camp-back">← Retour à l'accueil</button></div><div id="stats-screen"><button id="stats-home">← Accueil</button><div class="panel"><h2>Historique et records</h2><div id="stats-content"></div></div></div>
+<div id="camp-history-screen" class="extra-screen"><button id="camp-history-back">← Retour au menu Campagne</button><h2>Historique et records des campagnes</h2><div id="camp-history-list"></div></div><dialog id="camp-share-dialog"><h3>Partager la campagne</h3><p id="camp-share-name"></p><textarea id="camp-share-link" rows="4" readonly></textarea><p><button id="camp-share-copy">Copier le lien</button> <button id="camp-share-close">Fermer</button></p><p id="camp-share-status" role="status"></p></dialog><script>
+(function(){
+ const $=id=>document.getElementById(id);
+ const old=$('board').parentElement;
+ $('work-board-slot').replaceWith(old);
+ $('work-palettes').append($('clue-panel'),$('case-panel'));
+ $('work-status').append($('solver-result'),$('difficulty-result'),$('status'));
+ $('desktop-tools').append($('mode'),$('undo'),$('check'),$('solve'),$('clear'));
+ const savePanel=$('save').closest('.panel');
+ const stats=$('stats-content');
+ const h2=Array.from(savePanel.querySelectorAll('h2'));
+ const statsHeading=h2.find(x=>x.textContent.includes('Historique'));
+ if(statsHeading){let node=statsHeading;while(node){const next=node.nextSibling;stats.append(node);node=next;}}
+ $('desktop-tools').append(savePanel);
+ const toolbar=$('size').closest('.toolbar');
+ toolbar.style.display='none';
+ $('work-clock').append($('clock'));
+ $('work-errors').append($('mistakes'));
+ $('work-format').append($('count'),$('library-attempt-label'));$('library-attempt-label').style.marginLeft='12px';
+ // Commands retain their original IDs and event handlers.
+ window.CDLView={show(which){document.body.className='screen-'+which;if(which==='home'){ $('home-saves').hidden=true;$('home-load').setAttribute('aria-expanded','false'); }window.CDLTimerSync?.();this.resize()},resize(){
+ const board=$('board'),cols=Number(board.style.gridTemplateColumns.match(/repeat\((\d+)/)?.[1]||$('home-size').value.split('x')[0]);
+ const rows=Number(board.style.gridTemplateRows.match(/repeat\((\d+)/)?.[1]||$('home-size').value.split('x')[1]);
+ const narrow=innerWidth<=800;
+ const available=narrow?innerWidth-48:Math.max(280,document.getElementById('work-main').clientWidth-55);
+ const h=narrow?Math.max(160,innerHeight-275):Math.max(300,innerHeight-180);
+ const size=Math.max(29,Math.min(narrow?83:108,Math.floor(available/cols),Math.floor(h/rows)));
+ board.style.setProperty('--adaptive-cell',size+'px');
+ },sync(mode){
+ $('work-title').textContent=mode==='jeu'?'Jeu':'Préparation';
+ $('work-play').textContent=mode==='jeu'?'Modifier les indices':'Jouer ▶';
+ $('work-clock').hidden=mode!=='jeu';$('work-errors').hidden=mode!=='jeu';$('work-export').hidden=mode!=='jeu';$('work-save').hidden=mode!=='jeu';$('save').hidden=mode==='jeu';
+ const mobile=innerWidth<=800;
+ const target=mobile?$('mobile-tools'):$('desktop-tools');
+ for(const id of ['mode','undo','check','solve','difficulty','clear'])target.append($(id));
+ target.append(savePanel);
+ $('mobile-options').hidden=!mobile;
+ if(!mobile)$('mobile-options').open=false;
+ this.resize();
+ }};
+ $('home-advanced').onclick=()=>{$('advanced-size').value=$('home-size').value;window.CDLView.show('advanced')};
+ $('home-rules-button').onclick=()=>window.CDLView.show('rules');
+ $('advanced-home').onclick=$('rules-home').onclick=()=>window.CDLView.show('home');
+ $('advanced-size').onchange=()=>{$('home-size').value=$('advanced-size').value;$('size').value=$('advanced-size').value};
+ $('home-size').onchange=()=>{$('size').value=$('home-size').value};
+ $('home-new').onclick=()=>{$('size').value=$('home-size').value;window.CDLNew();window.CDLView.show('work')};
+ $('home-generate').onclick=()=>{$('size').value=$('home-size').value;$('generate').click()};
+ document.querySelectorAll('input[name="library-choice"]').forEach(el=>el.addEventListener('change',()=>{$('library-number-label').hidden=document.querySelector('input[name="library-choice"]:checked').value!=='number'}));
+ $('home-library').onclick=async()=>{
+  const fmt=$('home-size').value,mode=document.querySelector('input[name="library-choice"]:checked').value;
+  const message=$('library-message'),button=$('home-library');button.disabled=true;message.textContent='Chargement de la bibliothèque…';
+  try{
+   const response=await fetch('./grilles/'+fmt+'.json');if(!response.ok)throw Error('Fichier '+fmt+'.json introuvable ('+response.status+')');
+   const data=await response.json();if(data.schema!=='ColorDigitLogic-library-v1'||data.format!==fmt||!Array.isArray(data.grids)||!data.grids.length)throw Error('Bibliothèque invalide');
+   const filter=$('library-filter').checked?'all':'positive';
+   const candidatesFiltered=data.grids.filter(g=>filter==='all'||Object.values(g.clues).some(c=>c.negative)===(filter==='negative'));
+   if(!candidatesFiltered.length)throw Error('Aucune grille correspondant au filtre');
+   let grid;
+   if(mode==='number'){
+    const n=Number($('library-number').value);if(!Number.isInteger(n)||n<1)throw Error('Indique un numéro entier positif');
+    grid=candidatesFiltered.find(g=>g.id===fmt+'-'+String(n).padStart(4,'0'));
+    if(!grid)throw Error('Grille numéro '+n+' absente de cette sélection');
+   }else{
+    let candidates=candidatesFiltered;
+    if(mode==='next'){
+     const played=new Set(window.CDLPlayedLibraryIds?.()||[]);
+     candidates=candidates.filter(g=>!played.has(g.id));
+     if(!candidates.length)throw Error('Toutes les grilles de cette sélection ont déjà été résolues sur cet appareil');
+     grid=candidates[0];
+    }else grid=candidates[Math.floor(Math.random()*candidates.length)];
+   }
+   window.CDLStartLibrary(grid);window.CDLView.show('work');message.textContent='';
+  }catch(err){message.textContent='Impossible de charger : '+err.message}
+  finally{button.disabled=false}
+ };
+ $('home-load').onclick=()=>window.CDLSaves('home-saves');
+ $('home-import').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{const data=JSON.parse(await f.text());window.CDLLoad(data);window.CDLView.show('work')}catch(err){alert('Import impossible : '+err.message)}e.target.value=''};
+ $('home-stats').onclick=()=>{window.CDLResetHistory();window.CDLView.show('stats')};
+ $('stats-home').onclick=()=>window.CDLView.show('home');
+ $('go-home').onclick=()=>{window.CDLCampLeave?.();window.CDLView.show('home')};
+ $('work-play').onclick=()=>$('mode').click();
+
+ $('work-save').onclick=()=>$('save').click();
+ $('work-export').onclick=()=>$('export').click();
+ $('generation-continue').onclick=()=>{$('generation-screen').hidden=true;window.CDLView.show('home')};
+ addEventListener('resize',()=>{window.CDLView.sync(window.CDLMode())});
+ document.body.className='screen-home';
+})();
+</script><script src="./profiles.js"></script><script src="./statistics.js"></script><script src="./sync.js"></script><script>
+(()=>{'use strict';const $=id=>document.getElementById(id);const base=['bleu','rouge','jaune','blanc','noir'];const paint={jaune:'#f4d64e',rouge:'#ed6465',bleu:'#64a7e6',blanc:'#fff',noir:'#30343a',orange:'#ef9b40',violet:'#a078cb',vert:'#65b67e'};const mixes=['bleu','rouge','jaune','blanc','noir','violet','vert','orange'];let elapsedMs=0,startedAt=null,timerInterval=null,gameStart=null,gameEnd=null,interruptions=0,interrupted=false,legacyTiming=false,pageAway=false;let state,selected=null,history=[],mode='creation',mistakes=0;let referenceSolution=null,referenceStatus='unchecked',referenceToken=0;let gameCompleted=false,gameLost=false;let overlayTimer=null,overlayVersion=0;const MAX_ERRORS=3;let generating=false;let currentDifficulty=null;let libraryGridId=null;let activeSaveId=null;const clone=x=>JSON.parse(JSON.stringify(x));function elapsed(){return elapsedMs+(startedAt===null?0:Date.now()-startedAt)}
+function clockFormat(ms){let t=Math.floor(ms/1000);return String(Math.floor(t/3600)).padStart(2,'0')+':'+String(Math.floor(t/60)%60).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}
+function longClock(ms){const days=Math.floor(ms/86400000);return (days?days+'j ':'')+clockFormat(ms%86400000)}
+function wallTime(){return gameStart===null||legacyTiming?null:Math.max(0,(gameEnd??Date.now())-gameStart)}
+function refreshClock(){if(campaign)campRender();const wall=wallTime();$('clock').textContent='Jeu : '+longClock(elapsed())+' · Écoulé : '+(wall===null?'—':longClock(wall))+' · Interruptions : '+(legacyTiming?'—':interruptions)}
+function pauseTimer(){if(startedAt!==null){elapsedMs=elapsed();startedAt=null}refreshClock()}
+function startTimer(){if(gameStart===null)gameStart=Date.now();syncTimer();stats(()=>trackGame("in_progress"))}
+function syncTimer(){if(gameStart===null||mode!=='jeu'||gameCompleted||gameLost){pauseTimer();return}const active=!pageAway&&!document.hidden&&document.hasFocus()&&document.body.classList.contains('screen-work');if(active){if(startedAt===null)startedAt=Date.now();interrupted=false}else if(startedAt!==null){pauseTimer();if(!interrupted){interruptions++;interrupted=true}}refreshClock()}
+function stopTimer(){pauseTimer();gameEnd=Date.now();refreshClock()}
+function resetTimer(){statGameId=null;statSessionId=null;activeSaveId=null;elapsedMs=0;startedAt=null;gameStart=null;gameEnd=null;interruptions=0;interrupted=false;legacyTiming=false;refreshClock()}
+function aidCount(){return Object.values(state.clues).filter(c=>c.assisted===true).length}function originalClues(){return Object.fromEntries(Object.entries(state.clues).filter(([k,c])=>!c.assisted))}function clueCount(){return Object.keys(state.clues).length-aidCount()}
+const SAVES_KEY='cogit_saved_games_v1',OLD_SAVE_KEY='colordigitlogic_v1';
+function readSaves(){const raw=window.CogitProfiles.storage.getItem(SAVES_KEY);if(raw){const arr=JSON.parse(raw);if(!Array.isArray(arr))throw Error('Liste de sauvegardes invalide');return arr}const old=window.CogitProfiles.storage.getItem(OLD_SAVE_KEY);if(!old)return [];const d=JSON.parse(old);validate(d);const arr=[{id:'legacy',data:d}];window.CogitProfiles.storage.setItem(SAVES_KEY,JSON.stringify(arr));return arr}
+function writeSaves(arr){const removed=readSaves().filter(x=>!arr.some(y=>y.id===x.id));const deleted=readDeleted();for(const x of removed)deleted.set(x.id,Date.now());window.CogitProfiles.storage.setItem(DELETED_KEY,JSON.stringify([...deleted]));window.CogitProfiles.storage.setItem(SAVES_KEY,JSON.stringify(arr));refreshSaves()}
+function refreshSaves(){let arr;try{arr=readSaves()}catch(e){console.warn(e);return}for(const id of ['home-load','load'])$(id).textContent='Chargement partie en cours ('+arr.length+' en sauvegarde)';for(const id of ['home-saves','work-saves'])if(!$(id).hidden)renderSaves(id,arr)}
+function renderSaves(id,arr){const panel=$(id);panel.replaceChildren();if(!arr.length){panel.textContent='Aucune partie sauvegardée.';return}for(const entry of [...arr].sort((a,b)=>(b.data.savedAt||0)-(a.data.savedAt||0))){const d=entry.data;const row=document.createElement('div');row.className='saved-row';const button=document.createElement('button');button.type='button';button.className='wide';button.textContent=(d.libraryGridId||d.cols+'×'+d.rows)+' · '+(Number.isFinite(d.savedAt)?new Date(d.savedAt).toLocaleString('fr-FR'):'Date inconnue')+' · '+clockFormat(d.timerMs||0);button.onclick=()=>{try{if(id==='work-saves'&&!confirm('Remplacer la grille affichée ? Sauvegarde-la auparavant si nécessaire.'))return;loadData(d);activeSaveId=entry.id;panel.hidden=true;$(id==='home-saves'?'home-load':'load').setAttribute('aria-expanded','false');window.CDLView.show('work');message('Sauvegarde rechargée.')}catch(e){alert('Chargement impossible : '+e.message)}};const del=document.createElement('button');del.type='button';del.textContent='Supprimer';del.onclick=()=>{if(confirm('Supprimer cette sauvegarde ?')){try{writeSaves(readSaves().filter(x=>x.id!==entry.id));if(activeSaveId===entry.id)activeSaveId=null}catch(e){alert(e.message)}}};row.append(button,del);panel.append(row)}}
+window.CDLSaves=id=>{const panel=$(id);panel.hidden=!panel.hidden;$(id==='home-saves'?'home-load':'load').setAttribute('aria-expanded',String(!panel.hidden));if(!panel.hidden){try{renderSaves(id,readSaves())}catch(e){panel.textContent=e.message}}};
+function removeActiveSave(){if(activeSaveId===null)return;try{writeSaves(readSaves().filter(x=>x.id!==activeSaveId));activeSaveId=null}catch(e){console.warn(e)}}
+function snapshot(){return {...clone(state),statGameId,statSessionId,clueCount:clueCount(),timerMs:elapsed(),mistakes,libraryGridId,gameLost,gameCompleted,playMode:mode,gameStart,gameEnd,interruptions:legacyTiming?null:interruptions,interrupted,legacyTiming,savedAt:Date.now()}}
+function timingDetail(){const wall=wallTime();return 'Jeu : '+longClock(elapsed())+' · Écoulé : '+(wall===null?'—':longClock(wall))+' · Interruptions : '+(legacyTiming?'—':interruptions)+(wall===null?'':' · Pause : '+longClock(Math.max(0,wall-elapsed())))}
+function replay(){const d={rows:state.rows,cols:state.cols,cells:state.cells.map(()=>({n:null,c:null})),clues:clone(originalClues()),libraryGridId};loadData(d);$('mode').click();message('Nouvelle tentative sur la même grille.');}
+window.CDLTimerSync=syncTimer;
+document.addEventListener('visibilitychange',syncTimer);window.addEventListener('blur',syncTimer);window.addEventListener('focus',syncTimer);window.addEventListener('pagehide',()=>{pageAway=true;syncTimer()});window.addEventListener('pageshow',()=>{pageAway=false;syncTimer()});
+const GAMES_KEY='colordigitlogic_games_v1';
+const RECORDS_KEY='colordigitlogic_records_v1';
+const CAMPAIGN_FORMATS=['2x3','3x3','3x4','4x4','4x5','5x5','5x6'];
+const RECORD_FORMATS=['2x3','3x2','3x3','3x4','4x3','4x4','4x5','5x4','5x5','5x6'];
+function validRecord(v){return v&&typeof v==='object'&&Number.isSafeInteger(v.timeMs)&&v.timeMs>0&&Number.isInteger(v.errors)&&v.errors>=0&&v.errors<=100000&&(v.date===null||(typeof v.date==='string'&&!Number.isNaN(Date.parse(v.date))))}
+function betterRecord(candidate,current){
+ if(!current)return true;
+ // Une tentative inconnue (ancien record) ne doit pas être supposée être la première.
+ const at=Number.isInteger(candidate.attempt)?candidate.attempt:Infinity;
+ const bt=Number.isInteger(current.attempt)?current.attempt:Infinity;
+ if(at!==bt)return at<bt;
+ if((candidate.aids||0)!==(current.aids||0))return (candidate.aids||0)<(current.aids||0);
+ // Anciens records sans nombre d'erreurs connu : ne pas leur attribuer zéro erreur.
+ const a=candidate.legacy?Infinity:candidate.errors;
+ const b=current.legacy?Infinity:current.errors;
+ return a<b||(a===b&&candidate.timeMs<current.timeMs);
+}
+function readRecords(){
+ let records={};
+ try{const raw=window.CogitProfiles.storage.getItem(RECORDS_KEY);if(raw){const obj=JSON.parse(raw);if(obj&&typeof obj==='object'&&!Array.isArray(obj))for(const fmt of RECORD_FORMATS)if(validRecord(obj[fmt]))records[fmt]=obj[fmt]}}
+ catch(e){console.warn('Lecture des records',e)}
+ // Migration des meilleurs temps stockés par les versions précédentes.
+ for(const fmt of RECORD_FORMATS){
+  try{const old=Number(window.CogitProfiles.storage.getItem('colordigitlogic_record_'+fmt));if(Number.isSafeInteger(old)&&old>0&&old<=86400000&&!records[fmt])records[fmt]={timeMs:old,errors:0,date:null,legacy:true}}catch(e){}
+ }
+ return records;
+}
+function saveRecords(records){queueMicrotask(refreshNegative);
+ window.CogitProfiles.storage.setItem(RECORDS_KEY,JSON.stringify(records));
+ // Compatibilité avec les anciens lecteurs du record (temps seul).
+ for(const fmt of RECORD_FORMATS)if(records[fmt])window.CogitProfiles.storage.setItem('colordigitlogic_record_'+fmt,String(records[fmt].timeMs));
+}
+function recordResult(format,timeMs,errors,attempt=null){
+ if(!RECORD_FORMATS.includes(format)||!Number.isSafeInteger(timeMs)||timeMs<=0)return false;
+ try{const records=readRecords();const candidate={timeMs,errors,date:new Date().toISOString(),attempt};
+ if(!betterRecord(candidate,records[format]))return false;
+ records[format]=candidate;saveRecords(records);return true;
+ }catch(e){console.warn('Enregistrement du record impossible',e);return false}
+}
+
+function validGame(g){
+ return g&&typeof g==='object'&&typeof g.id==='string'&&g.id.length>0&&g.id.length<=100
+ &&RECORD_FORMATS.includes(g.format)&&Number.isSafeInteger(g.timeMs)&&g.timeMs>0
+ &&Number.isInteger(g.errors)&&g.errors>=0&&g.errors<=100000
+ &&typeof g.date==='string'&&!Number.isNaN(Date.parse(g.date))
+ &&(g.clueCount===undefined||g.clueCount===null||(Number.isInteger(g.clueCount)&&g.clueCount>=0&&g.clueCount<=49))
+ &&(g.difficulty===undefined||g.difficulty===null||(Number.isInteger(g.difficulty)&&g.difficulty>=1&&g.difficulty<=5))
+ &&(g.outcome===undefined||g.outcome==='won'||g.outcome==='lost')
+ &&(g.libraryGridId===undefined||g.libraryGridId===null||(typeof g.libraryGridId==='string'&&/^(2x3|3x2|3x3|3x4|4x3|4x4|4x5|5x4|5x5|5x6)-[0-9]{4,}$/.test(g.libraryGridId)));
+}
+function readGames(){
+ try{const arr=JSON.parse(window.CogitProfiles.storage.getItem(GAMES_KEY)||'[]');
+ return Array.isArray(arr)?arr.filter(validGame):[];
+ }catch(e){return []}
+}
+function storeGames(arr){window.CogitProfiles.storage.setItem(GAMES_KEY,JSON.stringify(arr))}
+function addGameResult(format,timeMs,errors,clues,outcome='won'){
+ const entry={id:statGameId||((typeof crypto!=='undefined'&&crypto.randomUUID)?crypto.randomUUID():
+   Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)),
+  format,timeMs:Math.max(1,timeMs),elapsedTotalMs:wallTime(),interruptions:legacyTiming?null:interruptions,errors,aids:aidCount(),outcome,clueCount:clues,difficulty:currentDifficulty?.level??null,libraryGridId,date:new Date().toISOString()};
+ const games=readGames();games.push(entry);storeGames(games);stats(()=>trackGame(outcome,entry));return entry;
+}
+function numberedAttempts(games){
+ const counts=new Map(),attempts=new Map();
+ for(const g of [...games].sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id))){
+  if(g.libraryGridId){const n=(counts.get(g.libraryGridId)||0)+1;counts.set(g.libraryGridId,n);attempts.set(g.id,n)}
+  else attempts.set(g.id,null);
+ }
+ return attempts;
+}
+function rebuildRecords(games,legacyRecords={}){
+ const attempts=numberedAttempts(games),records={...legacyRecords};
+ for(const g of games){
+  if(g.outcome==='lost')continue;
+  const candidate={timeMs:g.timeMs,errors:g.errors,aids:g.aids||0,date:g.date,attempt:attempts.get(g.id)};
+  if(betterRecord(candidate,records[g.format]))records[g.format]=candidate;
+ }
+ return records;
+}
+function nextLibraryAttempt(id){return readGames().filter(g=>g.libraryGridId===id).length+1}
+function historyMatches(g,format,difficulty,result){
+ if(format&&!format.split(',').includes(g.format))return false;
+ if(difficulty&&(difficulty==='unknown'?g.difficulty!=null:g.difficulty!==Number(difficulty)))return false;
+ const won=g.outcome!=='lost';
+ return !result||(result==='won'&&won)||(result==='lost'&&!won)||(result==='clean'&&won&&g.errors===0)||(result==='perfect'&&won&&g.errors===0&&(g.aids||0)===0);
+}
+function resetHistory(){for(const id of ['history-format','history-difficulty','history-result'])$(id).value='';renderGames()}
+window.CDLResetHistory=resetHistory;
+for(const id of ['history-format','history-difficulty','history-result'])$(id).onchange=renderGames;
+$('history-reset').onclick=resetHistory;
+function renderGames(){
+ const allGames=readGames().sort((a,b)=>b.date.localeCompare(a.date));
+ const games=allGames.filter(g=>historyMatches(g,$('history-format').value,$('history-difficulty').value,$('history-result').value));
+ const summary=$('stats-summary'),target=$('games-table');
+ if(!games.length){summary.textContent=allGames.length?'0 partie correspondant aux filtres.':'Aucune partie enregistrée pour le moment.';target.replaceChildren();return}
+ const total=games.reduce((a,g)=>a+g.timeMs,0),errors=games.reduce((a,g)=>a+g.errors,0);
+ summary.textContent=games.length+' partie(s) sur '+allGames.length+' · Temps moyen : '+clockFormat(total/games.length)+
+  ' · Erreurs moyennes : '+(errors/games.length).toFixed(1).replace('.',',');
+ const table=document.createElement('table'),head=document.createElement('thead');
+ head.innerHTML='<tr><th>Date</th><th>Grille</th><th>N° bibliothèque</th><th>Tentative</th><th>Résultat</th><th>Indices</th><th>Aides</th><th>Difficulté</th><th>Temps de jeu</th><th>Temps écoulé</th><th>Interruptions</th><th>Erreurs</th></tr>';
+ table.append(head);const body=document.createElement('tbody');
+ const attemptNumbers=numberedAttempts(allGames);
+ for(const g of games){
+  const tr=document.createElement('tr');
+  for(const val of [new Date(g.date).toLocaleString('fr-FR'),g.format,g.libraryGridId||'—',g.libraryGridId?String(attemptNumbers.get(g.id)):'—',g.outcome==='lost'?'PERDU':'GAGNÉ',g.clueCount==null?'—':String(g.clueCount),String(g.aids||0),g.difficulty==null?'—':g.difficulty+'/5',clockFormat(g.timeMs),Number.isFinite(g.elapsedTotalMs)?longClock(g.elapsedTotalMs):'—',Number.isInteger(g.interruptions)?String(g.interruptions):'—',String(g.errors)]){
+   const td=document.createElement('td');td.textContent=val;tr.append(td);
+  }body.append(tr);
+ }table.append(body);target.replaceChildren(table);
+}
+function renderRecords(){
+ renderGames();
+ const records=readRecords();const target=$('records-table');
+ const table=document.createElement('table');
+ const head=document.createElement('thead');head.innerHTML='<tr><th>Grille</th><th>Tentative</th><th>Aides</th><th>Erreurs</th><th>Temps</th><th>Date</th></tr>';table.append(head);
+ const body=document.createElement('tbody');
+ for(const fmt of RECORD_FORMATS){const r=records[fmt];const tr=document.createElement('tr');
+  const date=r?.date?new Date(r.date).toLocaleDateString('fr-FR'):'—';
+  for(const val of [fmt,r&&Number.isInteger(r.attempt)?String(r.attempt):'—',r?String(r.aids||0):'—',r&&!r.legacy?String(r.errors):'—',r?clockFormat(r.timeMs):'—',date]){const td=document.createElement('td');td.textContent=val;tr.append(td)}
+  if(r)tr.className='best';body.append(tr);
+ }
+ table.append(body);target.replaceChildren(table);
+ const fmt=state.cols+'x'+state.rows;
+ $('record').textContent=records[fmt]?'Record '+fmt+' : '+(Number.isInteger(records[fmt].attempt)?'tentative '+records[fmt].attempt+' · ':'tentative inconnue · ')+records[fmt].errors+' erreur(s) · '+clockFormat(records[fmt].timeMs):'Aucun record pour ce format.';
+}
+function exportRecords(){
+ const payload={type:'ColorDigitLogicResults',version:3,exportedAt:new Date().toISOString(),
+  games:readGames(),legacyRecords:readRecords()};
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='Cogit_resultats.json';a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+ message('Historique complet des parties et records exporté.');
+}
+async function importRecords(file){
+ const obj=JSON.parse(await file.text());
+ if(!obj||typeof obj!=='object')throw Error('Fichier non reconnu');
+ if(obj.type==='ColorDigitLogicRecords'&&obj.version===1){
+  if(!obj.records||typeof obj.records!=='object'||Array.isArray(obj.records))throw Error('Records invalides');
+  const records=readRecords();let updated=0;
+  for(const [fmt,r] of Object.entries(obj.records)){
+   if(!RECORD_FORMATS.includes(fmt)||!validRecord(r))throw Error('Record invalide pour '+fmt);
+   if(betterRecord(r,records[fmt])){records[fmt]=r;updated++}
+  }
+  saveRecords(records);renderRecords();
+  message(updated+' ancien(s) record(s) importé(s). Ils ne peuvent pas être convertis en parties individuelles.');
+  return;
+ }
+ if(obj.type!=='ColorDigitLogicResults'||![2,3].includes(obj.version)||!Array.isArray(obj.games))
+  throw Error('Fichier de résultats non reconnu');
+ if(obj.games.length>100000||!obj.games.every(validGame))throw Error('Historique invalide');
+ const games=readGames(),ids=new Set(games.map(g=>g.id));let added=0;
+ for(const g of obj.games)if(!ids.has(g.id)){games.push(g);ids.add(g.id);added++}
+ // Importer également les anciens records pour conserver les résultats d'avant V22.
+ const records=readRecords();
+ if(obj.legacyRecords&&typeof obj.legacyRecords==='object'){
+  for(const [fmt,r] of Object.entries(obj.legacyRecords)){
+   if(!RECORD_FORMATS.includes(fmt)||!validRecord(r))throw Error('Record historique invalide pour '+fmt);
+   if(betterRecord(r,records[fmt]))records[fmt]=r;
+  }
+ }
+ // Recalculer avec les tentatives sur l'historique fusionné.
+ const updatedRecords=rebuildRecords(games,records);
+ storeGames(games);saveRecords(updatedRecords);renderRecords();
+ message(added+' nouvelle(s) partie(s) importée(s). Doublons ignorés, records fusionnés.');
+}
+function dimensions(){return $('size').value.split('x').map(Number)}function fresh(){stats(()=>leaveGame());candidateMode=false;clearOverlay();lastErrorCellId=null;libraryGridId=null;const attemptLabel=$('library-attempt-label');if(attemptLabel)attemptLabel.textContent='';gameLost=false;gameCompleted=false;invalidateReference();$('solver-result').hidden=true;mistakes=0;resetTimer();mode='creation';$('mode').textContent='Passer en mode jeu';const [cols,rows]=dimensions();state={rows,cols,cells:Array.from({length:rows*cols},()=>({n:null,c:null})),clues:{}};selected=null;history=[];render();message('Nouvelle grille vide créée.')}function key(a,b){return [Math.min(a,b),Math.max(a,b)].join('-')}function adjacent(){let list=[];for(let r=0;r<state.rows;r++)for(let c=0;c<state.cols;c++){const a=r*state.cols+c;if(c<state.cols-1)list.push([a,a+1]);if(r<state.rows-1)list.push([a,a+state.cols]);}return list}function nums(){if(state.cols===5&&state.rows===6)return [0,1,2,3,4,5];return Array.from({length:state.rows},(_,i)=>i+1)}
+function colors(){return base.slice(0,state.cols)}
+function availableMixes(){const cs=colors(),out=new Set();for(const a of cs)for(const b of cs){const m=mix(a,b);if(m)out.add(m)}return [...out].sort((a,b)=>mixes.indexOf(a)-mixes.indexOf(b))}
+function mix(a,b){if(a==='noir'||b==='noir')return 'noir';if(a==='blanc')return b;if(b==='blanc')return a;if(a===b)return a;const pair=[a,b].sort().join('+');return {'bleu+jaune':'vert','jaune+rouge':'orange','bleu+rouge':'violet'}[pair]||null}function message(t){$('status').textContent=t}
+function clearOverlay(){overlayVersion++;if(overlayTimer!==null){clearTimeout(overlayTimer);overlayTimer=null}const el=$('board')?.querySelector('.game-overlay');if(el)el.remove()}
+function showBoardOverlay(kind,title,detail='',duration=0){
+ clearOverlay();const board=$('board');if(!board)return;
+ const el=document.createElement('div');el.className='game-overlay '+kind;el.setAttribute('role','status');
+ const content=document.createElement('div');content.className='overlay-content';content.textContent=title;
+ if(detail){const d=document.createElement('span');d.className='overlay-detail';d.textContent=detail;content.append(d)}
+ if(kind==='lost'){const btn=document.createElement('button');btn.textContent='Rejouer ?';btn.style.cssText='display:block;margin:8px auto 0;pointer-events:auto;font-size:1rem';btn.onclick=replay;content.append(btn)}el.append(content);board.append(el);
+ if(duration>0){const version=overlayVersion;overlayTimer=setTimeout(()=>{if(version===overlayVersion)clearOverlay()},duration)}
+}
+let lastErrorCellId=null;
+let candidateMode=false;
+function candidateKey(field){return field==='n'?'miniN':'miniC'}
+function candidateValues(cell,field){const a=cell[candidateKey(field)];return cell[field]===null&&Array.isArray(a)?(field==='n'?nums():colors()).filter(v=>a.includes(v)):[]}
+function toggleCandidate(id,field,value){if(gameLost||gameCompleted||mode!=='jeu')return;const cell=state.cells[id];if(cell[field]!==null)return message('Efface d’abord la valeur définitive de ce type.');const a=candidateValues(cell,field);push();cell[candidateKey(field)]=a.includes(value)?a.filter(v=>v!==value):[...a,value];render();message('Candidat modifié.');}
+function setEntryMode(value){if(mode!=='jeu'||gameLost||gameCompleted)return;candidateMode=value;render();message(candidateMode?'Mode candidats : annotations manuelles.':'Mode saisie définitive.');}
+$('candidate-toggle').onclick=()=>setEntryMode(true);$('value-mode').onclick=()=>setEntryMode(false);
+
+function push(){history.push(clone(state));if(history.length>100)history.shift()}function choose(type,id){if(mode==='jeu'&&(gameLost||gameCompleted))return message(gameLost?'PERDU : cette partie est terminée.':'Grille déjà résolue.');if((mode==='creation'&&type==='cell')||(mode==='jeu'&&type==='clue'))return message(mode==='creation'?'En préparation, seuls les indices sont modifiables.':'En mode jeu, les indices sont verrouillés.');selected={type,id};render();message(type==='cell'?'Case sélectionnée : choisis un chiffre et une couleur.':'Indice sélectionné : clique directement sur un chiffre ou une couleur.')}function render(){const cb=$('candidate-toggle');cb.classList.toggle('active',candidateMode);$('case-panel').classList.toggle('candidate-mode',candidateMode);cb.setAttribute('aria-pressed',String(candidateMode));cb.disabled=gameLost||gameCompleted;const vb=$('value-mode');vb.classList.toggle('active',!candidateMode);vb.setAttribute('aria-pressed',String(!candidateMode));vb.disabled=cb.disabled;$('candidate-notice').hidden=!candidateMode;$('board').classList.toggle('candidate-mode',candidateMode);refreshClock();if(window.CDLView)window.CDLView.sync(mode);$('mistakes').textContent='Erreurs : '+mistakes+'/'+MAX_ERRORS;$('work-clue-count').textContent='Indices : '+clueCount()+(aidCount()?' + '+aidCount():'');const hb=$('work-hint');hb.hidden=mode!=='jeu'||!!campaign;hb.disabled=gameLost||gameCompleted||aidCount()>=3;hb.textContent='Ajouter un indice ('+aidCount()+'/3)';renderRecords();$('case-panel').hidden=mode!=='jeu';$('clue-panel').hidden=mode!=='creation';const board=$('board');board.innerHTML='';board.style.gridTemplateColumns=`repeat(${state.cols},var(--cell))`;board.style.gridTemplateRows=`repeat(${state.rows},var(--cell))`;if(window.CDLView)window.CDLView.resize();
+for(let r=0;r<state.rows;r++)for(let c=0;c<state.cols;c++){
+ const id=r*state.cols+c,v=state.cells[id],el=document.createElement('button');
+ el.className='cell'+(selected?.type==='cell'&&selected.id===id?' selected':'')+(lastErrorCellId===id?' error-mark':'');
+ el.style.background=v.c?paint[v.c]:'#d7dce2';el.style.color=v.c==='noir'?'white':'#172433';
+ el.innerHTML=v.n===null?'':'<span class="number">'+v.n+'</span>';
+ if(mode==='jeu'){
+ const ns=candidateValues(v,'n'),cs=candidateValues(v,'c');
+ if(ns.length){const mini=document.createElement('span');mini.className='mini-n';mini.textContent=ns.join(' ');el.append(mini)}
+ if(cs.length){const mini=document.createElement('span');mini.className='mini-c';for(const c of cs){const dot=document.createElement('span');dot.className='mini-dot';dot.style.background=paint[c];dot.title=c;mini.append(dot)}el.append(mini)}
+ }
+ el.title='Case '+(id+1);el.onclick=()=>choose('cell',id);board.append(el);
+}
+for(let r=0;r<state.rows;r++)for(let c=0;c<state.cols;c++){
+ const a=r*state.cols+c;
+ for(const [b,x,y] of [[c<state.cols-1?a+1:null,c+1,r+.5],[r<state.rows-1?a+state.cols:null,c+.5,r+1]]){
+  if(b===null)continue;
+  const k=key(a,b),v=state.clues[k],el=document.createElement('button');
+  el.className='clue'+(!v?' empty':'')+(!v&&mode==='jeu'?' play':'')+(v?.negative?' negative':'')+(v?.assisted?' assisted':'')+(selected?.type==='clue'&&selected.id===k?' selected':'');
+  el.style.left=`calc(var(--cell) * ${x})`;el.style.top=`calc(var(--cell) * ${y})`;
+  el.title='Indice entre les cases '+(a+1)+' et '+(b+1);
+  if(v){if(v.type==='number')el.textContent=v.value;else{const dot=document.createElement('span');dot.className='dot'+(v.value==='blanc'?' white':'');dot.style.background=paint[v.value];dot.title=v.value;el.append(dot)}}
+  else el.textContent=mode==='creation'?'·':'';
+  el.onclick=()=>choose('clue',k);board.append(el);
+ }
+}
+$('count').textContent=state.cols+' colonnes × '+state.rows+' lignes · '+state.rows*state.cols+' cases'+(libraryGridId?' · '+libraryGridId:'');
+// Chaque chiffre apparaît une fois par couleur (cols), chaque couleur une fois par chiffre (rows).
+// On compte les champs déjà renseignés, même lorsque l'autre champ de la case est vide.
+const remainingDots=(count)=>'<span class="stock-dots" aria-hidden="true">'+Array.from({length:Math.max(0,count)},()=>'<span class="stock-dot"></span>').join('')+'</span>';
+$('numbers').innerHTML='';for(const n of nums()){
+ const left=state.cols-state.cells.filter(cell=>cell.n===n).length;
+ const b=document.createElement('button');b.className='stock-choice'+(left<=0&&!candidateMode?' stock-empty':'');
+ b.innerHTML='<span class="stock-value">'+n+'</span>'+remainingDots(left);
+ b.title='Chiffre '+n+' : '+left+' placement'+(left>1?'s':'')+' restant'+(left>1?'s':'');
+ b.setAttribute('aria-label',b.title);
+ b.onclick=()=>{if(mode!=='jeu'||selected?.type!=='cell')return message('Sélectionne d’abord une case.');enterCellValue(selected.id,'n',n)};
+ $('numbers').append(b)
+}
+$('colors').innerHTML='';for(const c of colors()){
+ const left=state.rows-state.cells.filter(cell=>cell.c===c).length;
+ const b=document.createElement('button');b.className='colorbtn stock-choice'+(left<=0&&!candidateMode?' stock-empty':'');
+ b.title=c+' : '+left+' placement'+(left>1?'s':'')+' restant'+(left>1?'s':'');b.setAttribute('aria-label',b.title);
+ b.innerHTML='<span class="swatch'+(c==='blanc'?' white':'')+'" style="background:'+paint[c]+'"></span>'+remainingDots(left);
+ b.onclick=()=>{if(mode!=='jeu'||selected?.type!=='cell')return message('Sélectionne d’abord une case.');enterCellValue(selected.id,'c',c)};
+ $('colors').append(b)
+}
+if(selected?.type==='clue'){$('negative').checked=!!state.clues[selected.id]?.negative}
+$('cluenumbers').innerHTML='';
+const possibleSums=[...new Set(nums().flatMap(a=>nums().map(b=>a+b)))].sort((a,b)=>a-b);for(const n of possibleSums){const b=document.createElement('button');b.textContent=n;b.onclick=()=>setClue('number',n);$('cluenumbers').append(b)}
+$('cluecolors').innerHTML='';
+for(const c of availableMixes()){const b=document.createElement('button');b.className='colorbtn';b.title=c;b.setAttribute('aria-label',c);b.innerHTML='<span class="swatch'+(c==='blanc'?' white':'')+'" style="background:'+paint[c]+'"></span>';b.onclick=()=>setClue('color',c);$('cluecolors').append(b)}
+}
+
+// Solveur exact : recherche de paires (chiffre, couleur) toutes différentes.
+function solvePuzzle(grid,limit=2,maxMs=7000){
+ const start=performance.now(),N=grid.rows*grid.cols;
+ const numbers=grid.cols===5&&grid.rows===6?[0,1,2,3,4,5]:Array.from({length:grid.rows},(_,i)=>i+1);
+ const palette=base.slice(0,grid.cols);
+ const pairs=numbers.flatMap(n=>palette.map(c=>({n,c})));
+ if(pairs.length!==N)throw Error('Format de grille non pris en charge');
+ const edges=Array.from({length:N},()=>[]);
+ const validEdge=(x,y,clue)=>{
+   if(!clue)return true;
+   const v=clue.type==='number'?x.n+y.n:mix(x.c,y.c);
+   return clue.negative?v!==clue.value:v===clue.value;
+ };
+ for(const [k,clue] of Object.entries(grid.clues)){
+   const [a,b]=k.split('-').map(Number);
+   edges[a].push([b,clue]);edges[b].push([a,clue]);
+ }
+ const domains=grid.cells.map(cell=>pairs.map((p,i)=>i).filter(i=>
+   (cell.n===null||cell.n===pairs[i].n)&&(cell.c===null||cell.c===pairs[i].c)));
+ const assigned=Array(N).fill(-1),used=Array(N).fill(false);
+ let count=0,first=null,nodes=0,timedOut=false;
+ function recurse(){
+   if((++nodes&1023)===0&&performance.now()-start>maxMs){timedOut=true;return true}
+   let best=-1,bestOptions=null;
+   for(let i=0;i<N;i++){
+     if(assigned[i]>=0)continue;
+     const options=[];
+     for(const pi of domains[i]){
+       if(used[pi])continue;
+       let ok=true;
+       for(const [j,clue] of edges[i]){
+         if(assigned[j]>=0&&!validEdge(pairs[pi],pairs[assigned[j]],clue)){ok=false;break}
+         if(assigned[j]<0){
+           let possible=false;
+           for(const pj of domains[j]){
+             if(pj!==pi&&!used[pj]&&validEdge(pairs[pi],pairs[pj],clue)){possible=true;break}
+           }
+           if(!possible){ok=false;break}
+         }
+       }
+       if(ok)options.push(pi);
+     }
+     if(!options.length)return false;
+     if(bestOptions===null||options.length<bestOptions.length){
+       best=i;bestOptions=options;
+       if(options.length===1)break;
+     }
+   }
+   if(best===-1){
+     count++;if(!first)first=assigned.map(i=>({...pairs[i]}));
+     return count>=limit;
+   }
+   for(const pi of bestOptions){
+     assigned[best]=pi;used[pi]=true;
+     if(recurse())return true;
+     assigned[best]=-1;used[pi]=false;
+   }
+   return false;
+ }
+ recurse();
+ return {count,first,timedOut,nodes,ms:Math.round(performance.now()-start)};
+}
+
+// Évaluateur logique : propagation de contraintes, sans recherche par hypothèses.
+// On part de cases vides afin de mesurer les indices, pas les valeurs jouées.
+function evaluateDifficulty(grid,fromCurrent=false){
+ const N=grid.cols*grid.rows;
+ const numbers=grid.cols===5&&grid.rows===6?[0,1,2,3,4,5]:Array.from({length:grid.rows},(_,i)=>i+1);
+ const pairs=numbers.flatMap(n=>base.slice(0,grid.cols).map(c=>({n,c})));
+ const edges=Object.entries(grid.clues).map(([k,clue])=>{
+  const [a,b]=k.split('-').map(Number);return {a,b,clue};
+ });
+ const domains=Array.from({length:N},(_,j)=>new Set(pairs.map((p,i)=>!fromCurrent||((grid.cells[j].n===null||grid.cells[j].n===p.n)&&(grid.cells[j].c===null||grid.cells[j].c===p.c))?i:-1).filter(i=>i>=0)));
+ const valid=(i,j,clue)=>{
+  const x=pairs[i],y=pairs[j];
+  if(i===j)return false;
+  const value=clue.type==='number'?x.n+y.n:mix(x.c,y.c);
+  return clue.negative?value!==clue.value:value===clue.value;
+ };
+ let passes=0,removed=0,hiddenSingles=0,allDifferentRemovals=0,edgeRemovals=0,contradiction=false;
+ for(let pass=0;pass<200;pass++){
+  let changed=false;passes++;
+  // Indices : chaque candidat doit avoir au moins un partenaire possible.
+  for(const {a,b,clue} of edges){
+   for(const [u,v] of [[a,b],[b,a]]){
+    for(const i of [...domains[u]]){
+     if(![...domains[v]].some(j=>valid(i,j,clue))){
+      domains[u].delete(i);removed++;edgeRemovals++;changed=true;
+     }
+    }
+   }
+  }
+  // Toutes les paires chiffre-couleur sont uniques.
+  for(let i=0;i<N;i++)if(domains[i].size===1){
+   const only=[...domains[i]][0];
+   for(let j=0;j<N;j++)if(i!==j&&domains[j].delete(only)){
+    removed++;allDifferentRemovals++;changed=true;
+   }
+  }
+  // Chaque paire doit figurer dans une case : candidat unique d'une paire.
+  for(let pi=0;pi<N;pi++){
+   const spots=[];
+   for(let i=0;i<N;i++)if(domains[i].has(pi))spots.push(i);
+   if(spots.length===0){contradiction=true;break}
+   if(spots.length===1&&domains[spots[0]].size>1){
+    removed+=domains[spots[0]].size-1;
+    domains[spots[0]]=new Set([pi]);hiddenSingles++;changed=true;
+   }
+  }
+  if(domains.some(d=>!d.size)||contradiction){contradiction=true;break}
+  if(!changed)break;
+ }
+ const solved=domains.every(d=>d.size===1);
+ const unresolved=domains.filter(d=>d.size>1).length;
+ const possibilities=domains.reduce((n,d)=>n+d.size,0);
+ // Niveau heuristique, reproductible et indépendant du temps machine.
+ let level,description;
+ if(contradiction){level=null;description='Contraintes contradictoires';}
+ else if(!solved){level=5;description='Expert / déductions plus avancées nécessaires';}
+ else if(passes<=3&&hiddenSingles===0){level=1;description='Très facile';}
+ else if(passes<=5&&hiddenSingles<=2){level=2;description='Facile';}
+ else if(passes<=9){level=3;description='Moyen';}
+ else {level=4;description='Difficile';}
+ return {level,description,solved,contradiction,passes,removed,hiddenSingles,
+  edgeRemovals,allDifferentRemovals,unresolved,possibilities,clues:edges.length};
+}
+function addAid(){
+ if(mode!=='jeu'||campaign||gameLost||gameCompleted||aidCount()>=3)return;
+ if(referenceStatus!=='unique'||!referenceSolution)return message('Aide indisponible : la solution unique doit être identifiée.');
+ const baseline=evaluateDifficulty(state,true);let best=null;
+ if(baseline.contradiction)return message('Corrige les contradictions avant de demander une aide.');
+ for(const [a,b] of adjacent()){
+  const k=key(a,b);if(state.clues[k])continue;
+  for(const type of ['number','color']){
+   const field=type==='number'?'n':'c';if(state.cells[a][field]!==null&&state.cells[b][field]!==null)continue;
+   const clue={...generatedClue({cells:referenceSolution},a,b,type),assisted:true};
+   const d=evaluateDifficulty({...state,clues:{...state.clues,[k]:clue}},true);
+   if(d.contradiction)continue;
+   const score=(baseline.unresolved-d.unresolved)*1000+baseline.possibilities-d.possibilities;
+   if(!best||score>best.score)best={k,clue,score};
+  }
+ }
+ if(!best)return message('Aucun emplacement d’indice supplémentaire disponible.');
+ state.clues[best.k]=best.clue;
+ // Les aides restent acquises même après Annuler.
+ for(const old of history)old.clues[best.k]=clone(best.clue);
+ render();message('Indice supplémentaire ajouté (contour vert).');
+}
+$('work-hint').onclick=addAid;
+function difficultySummary(d){
+ if(d.contradiction)return 'Évaluation impossible : indices contradictoires.';
+ return 'Difficulté estimée : '+d.level+'/5 — '+d.description+
+  ' · '+d.clues+' indices · '+d.passes+' passages logiques'+
+  (d.solved?' · résolution sans hypothèse':' · '+d.unresolved+' cases encore ambiguës');
+}
+function displayDifficulty(d){
+ currentDifficulty=d;
+ const el=$('difficulty-result');el.hidden=false;el.textContent=difficultySummary(d);
+ const badge=$('work-difficulty');badge.hidden=false;
+ badge.textContent=d.level===null?'Difficulté : indéterminée':'Difficulté : '+d.level+'/5';
+ badge.title=difficultySummary(d);
+}
+
+// Générateur : chaque proposition est contrôlée par le solveur exact.
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function randomCompleteGrid(){
+ const [cols,rows]=dimensions();
+ const numbers=cols===5&&rows===6?[0,1,2,3,4,5]:Array.from({length:rows},(_,i)=>i+1);
+ const pairs=shuffle(numbers.flatMap(n=>base.slice(0,cols).map(c=>({n,c}))));
+ return {cols,rows,cells:pairs,clues:{}};
+}
+function allEdges(grid){
+ const edges=[];
+ for(let r=0;r<grid.rows;r++)for(let c=0;c<grid.cols;c++){
+  const a=r*grid.cols+c;
+  if(c<grid.cols-1)edges.push([a,a+1]);
+  if(r<grid.rows-1)edges.push([a,a+grid.cols]);
+ }
+ return edges;
+}
+function generatedClue(grid,a,b,type){
+ const x=grid.cells[a],y=grid.cells[b];
+ return {type,value:type==='number'?x.n+y.n:mix(x.c,y.c),negative:false};
+}
+function blankForSolver(grid){return {cols:grid.cols,rows:grid.rows,clues:grid.clues,
+ cells:grid.cells.map(()=>({n:null,c:null}))}}
+function generatePuzzle(){
+ libraryGridId=null;
+ if(generating)return;
+ if(!confirm('Créer une nouvelle grille aléatoire ? La grille actuelle sera remplacée uniquement si la génération réussit.'))return;
+ generating=true;
+ $('generation-screen').hidden=false;$('generation-continue').hidden=true;
+ $('generation-progress').textContent='Recherche d’une grille à solution unique…';$('generation-bar').style.width='2%';
+ const button=$('generate');button.disabled=true;
+ const result=$('solver-result');result.hidden=false;
+ result.textContent='Génération en cours : recherche d’une grille à solution unique…';
+ const started=performance.now(),budget=18000,maxAttempts=12;
+ let attempt=0;
+ const finish=(text,puzzle)=>{
+  generating=false;button.disabled=false;
+  result.hidden=false;result.textContent=text;
+  $('generation-progress').textContent=text;$('generation-bar').style.width=puzzle?'100%':'0%';
+  if(puzzle){
+   invalidateReference();pauseTimer();resetTimer();mistakes=0;
+   state={cols:puzzle.cols,rows:puzzle.rows,cells:puzzle.cells.map(()=>({n:null,c:null})),clues:puzzle.clues};
+   mode='creation';selected=null;history=[];
+   $('mode').textContent='Passer en mode jeu';render();
+   $('mode').click();window.CDLView.show('work');
+   $('generation-screen').hidden=true;
+   message(text+' Bonne partie ! '+difficultySummary(currentDifficulty));
+  }else{$('generation-continue').hidden=false;}
+ };
+ const tryAttempt=()=>{
+  if(performance.now()-started>budget||attempt>=maxAttempts){
+   finish('Aucune grille à solution unique certifiée dans le délai. Réessaie : ta grille précédente est conservée.');return;
+  }
+  attempt++;
+  $('generation-progress').textContent='Tentative '+attempt+'/'+maxAttempts+' · '+Math.round((performance.now()-started)/1000)+' s écoulées';$('generation-bar').style.width=Math.min(90,Math.round((performance.now()-started)/budget*90))+'%';
+  const full=randomCompleteGrid(),edges=allEdges(full);
+  // Un seul indice par frontière ; mélanger les types permet de contraindre nombres et couleurs.
+  const clueTypes={};
+  for(const [a,b] of edges){const k=key(a,b);clueTypes[k]=Math.random()<.5?'number':'color';full.clues[k]=generatedClue(full,a,b,clueTypes[k])}
+  let test=solvePuzzle(blankForSolver(full),2,Math.min(1800,budget-(performance.now()-started)));
+  // Si plusieurs solutions existent, changer certains indices pour exclure
+  // une solution concurrente tout en conservant la solution de départ.
+  let refinement=0;
+  while(!test.timedOut&&test.count>=2&&refinement++<80&&performance.now()-started<budget-1500){
+   const candidates=[];
+   for(const [a,b] of edges){
+    const k=key(a,b),other=clueTypes[k]==='number'?'color':'number';
+    const wanted=generatedClue(full,a,b,other);
+    const actual=other==='number'?test.first[a].n+test.first[b].n:mix(test.first[a].c,test.first[b].c);
+    if(actual!==wanted.value)candidates.push([k,other,wanted]);
+   }
+   if(!candidates.length)break;
+   const [k,type,clue]=candidates[Math.floor(Math.random()*candidates.length)];
+   full.clues[k]=clue;clueTypes[k]=type;
+   test=solvePuzzle(blankForSolver(full),2,Math.min(1200,Math.max(100,budget-(performance.now()-started))));
+  }
+  if(test.timedOut||test.count!==1){
+   result.textContent='Essai '+attempt+' : ajustement des indices…';$('generation-progress').textContent=result.textContent;
+   setTimeout(tryAttempt,0);return;
+  }
+  // Retirer des indices uniquement si l'unicité est prouvée (aucun dépassement de délai).
+  const keys=shuffle(Object.keys(full.clues));let i=0;
+  const reduce=()=>{
+   if(i>=keys.length||performance.now()-started>budget){
+    finish('Grille '+full.cols+'×'+full.rows+' générée : '+Object.keys(full.clues).length+' indices, solution unique vérifiée.',full);
+    return;
+   }
+   const k=keys[i++],old=full.clues[k];delete full.clues[k];
+   const remaining=budget-(performance.now()-started);
+   const check=solvePuzzle(blankForSolver(full),2,Math.max(100,Math.min(700,remaining)));
+   if(check.timedOut||check.count!==1)full.clues[k]=old;
+   result.textContent='Génération : '+i+'/'+keys.length+' indices examinés…';$('generation-progress').textContent='Tentative '+attempt+' · '+i+'/'+keys.length+' indices examinés · '+Math.round((performance.now()-started)/1000)+' s';$('generation-bar').style.width=Math.min(98,Math.round((performance.now()-started)/budget*95))+'%';
+   setTimeout(reduce,0);
+  };
+  setTimeout(reduce,0);
+ };
+ setTimeout(tryAttempt,0);
+}
+function runSolver(){
+ const button=$('solve');button.disabled=true;
+ const status=$('solver-result');status.hidden=false;
+ status.textContent='Recherche en cours…';
+ // Laisser le navigateur afficher l'indication avant la recherche.
+ setTimeout(()=>{
+   try{
+     // La grille courante peut être partiellement remplie : on respecte ces valeurs.
+     const result=solvePuzzle(state,2,7000);
+     if(!result.first){
+       status.textContent=result.timedOut
+         ?'Recherche interrompue après 7 secondes : aucune solution trouvée dans ce délai (résultat indéterminé).'
+         :'Aucune solution compatible avec les indices et les cases renseignées.';
+     }else if(result.timedOut){
+       status.textContent='Au moins une solution trouvée, mais recherche interrompue après 7 secondes : unicité non déterminée.';
+     }else if(result.count>=2){
+       status.textContent='Plusieurs solutions possibles (au moins deux). Affichage de la première.';
+     }else{
+       status.textContent='Une solution unique trouvée pour les contraintes saisies.';
+     }
+     if(result.first){
+       // Ne jamais écraser la grille du joueur sans consentement.
+       if(confirm(status.textContent+'\n\nAfficher cette solution dans les cases ? (Annuler pour conserver la grille)')){
+         push();
+         state.cells=result.first;
+         gameCompleted=true;
+         stopTimer();removeActiveSave();stats(()=>trackGame("solved"));
+         render();
+         message('Solution affichée par le solveur (aucun record attribué).');
+       }
+     }
+   }catch(e){status.textContent='Solveur : '+e.message}
+   finally{button.disabled=false}
+ },30);
+}
+
+// La solution de référence est calculée UNIQUEMENT à partir des indices.
+function invalidateReference(){clearOverlay();gameLost=false;currentDifficulty=null;if($('work-difficulty'))$('work-difficulty').hidden=true;if($('difficulty-result'))$('difficulty-result').hidden=true;
+ gameCompleted=false;
+ referenceToken++;
+ referenceSolution=null;
+ referenceStatus='unchecked';
+}
+function calculateReference(){
+ const token=++referenceToken;
+ referenceSolution=null;
+ referenceStatus='calculating';
+ message('Recherche de la solution de référence…');
+ setTimeout(()=>{
+  if(token!==referenceToken||mode!=='jeu')return;
+  try{
+   const blank={rows:state.rows,cols:state.cols,clues:clone(state.clues),
+    cells:state.cells.map(()=>({n:null,c:null}))};
+   const result=solvePuzzle(blank,2,7000);
+   if(token!==referenceToken||mode!=='jeu')return;
+   if(!result.timedOut&&result.count===1){
+    referenceSolution=result.first;
+    referenceStatus='unique';
+    if(!finishGameIfSolved())message('Solution unique identifiée : contrôle immédiat des chiffres et couleurs actif.');
+   }else if(result.timedOut){
+    referenceStatus='unknown';
+    message('Unicité non déterminée en 7 secondes : contrôle par indices uniquement.');
+   }else if(result.count===0){
+    referenceStatus='none';
+    message('Aucune solution pour ces indices : contrôle par indices uniquement.');
+   }else{
+    referenceStatus='multiple';
+    message('Plusieurs solutions : contrôle par indices uniquement.');
+   }
+  }catch(e){
+   referenceStatus='unknown';
+   message('Calcul de référence impossible : '+e.message);
+  }
+ },30);
+}
+function violatedCluesForCell(id){
+ const bad=[];
+ for(const [k,clue] of Object.entries(state.clues)){
+  const [a,b]=k.split('-').map(Number);
+  if(a!==id&&b!==id)continue;
+  const x=state.cells[a],y=state.cells[b];
+  const actual=clue.type==='number'
+   ?(x.n!==null&&y.n!==null?x.n+y.n:null)
+   :(x.c!==null&&y.c!==null?mix(x.c,y.c):null);
+  if(actual===null)continue;
+  if(clue.negative?actual===clue.value:actual!==clue.value)bad.push(k);
+ }
+ return bad;
+}
+function finishGameIfSolved(){
+ if(mode!=='jeu'||gameCompleted||referenceStatus!=='unique'||!referenceSolution)return false;
+ if(gameLost||!state.cells.every((v,i)=>v.n===referenceSolution[i].n&&v.c===referenceSolution[i].c))return false;
+ gameCompleted=true;
+ stopTimer();removeActiveSave();
+ const format=state.cols+'x'+state.rows;
+ let recordMessage='';
+ try{
+  const gamesBefore=readGames();
+  const previousRecords=rebuildRecords(gamesBefore,readRecords());
+  const before=previousRecords[format];
+  // Un record de grille exige une victoire antérieure sur ce même numéro.
+  // La première victoire n'est donc pas annoncée comme un record.
+  const previousGridWins=libraryGridId?gamesBefore.filter(g=>g.libraryGridId===libraryGridId&&g.outcome!=='lost'):[];
+  // Record propre à une grille : erreurs minimales, puis temps minimal.
+  // Le numéro de tentative n'intervient pas dans ce classement.
+  const previousBestGrid=previousGridWins.reduce((best,g)=>{
+   if(!best||(g.aids||0)<(best.aids||0)||((g.aids||0)===(best.aids||0)&&(g.errors<best.errors||(g.errors===best.errors&&g.timeMs<best.timeMs))))return g;
+   return best;
+  },null);
+  const entry=addGameResult(format,elapsedMs,mistakes,clueCount(),'won');
+  const candidate={timeMs:entry.timeMs,errors:entry.errors,aids:entry.aids,date:entry.date,
+   attempt:numberedAttempts(readGames()).get(entry.id)};
+  const newFormatRecord=betterRecord(candidate,before);
+  const newGridRecord=previousBestGrid!==null&&
+   (aidCount()<(previousBestGrid.aids||0)||(aidCount()===(previousBestGrid.aids||0)&&(mistakes<previousBestGrid.errors||(mistakes===previousBestGrid.errors&&elapsedMs<previousBestGrid.timeMs))));
+  if(newFormatRecord)recordMessage='Nouveau record format '+format+' !';
+  else if(newGridRecord)recordMessage='Record de la grille '+libraryGridId+' !';
+  const records=rebuildRecords(readGames(),previousRecords);
+  saveRecords(records);
+ }catch(e){console.warn('Historique ou record non enregistré',e)}
+ render();
+ if(campaign){campWin();return true;}
+ showBoardOverlay('win','GAGNÉ !',timingDetail()+' · Erreurs : '+mistakes+'/'+MAX_ERRORS+(recordMessage?' · '+recordMessage:''));
+ message('Grille résolue en '+clockFormat(elapsedMs)+'.');
+ return true;
+}
+function enterCellValue(id,field,value){
+ if(candidateMode)return toggleCandidate(id,field,value);
+ if(gameCompleted||gameLost)return message(gameLost?'PERDU : limite de 3 erreurs atteinte.':'Grille déjà terminée. Crée une nouvelle grille pour rejouer.');
+ const previous=state.cells[id][field];
+ if(previous===value)return message('Valeur déjà présente : aucune nouvelle saisie.');
+ // Vérifier la saisie sans la valider définitivement : une erreur ne doit jamais
+ // rester dans la grille et être comptée de nouveau à la saisie suivante.
+ const before=violatedCluesForCell(id);
+ state.cells[id][field]=value;
+ const after=violatedCluesForCell(id);
+ const newErrors=after.filter(k=>!before.includes(k));
+ const wrongReference=referenceStatus==='unique'&&referenceSolution
+   &&referenceSolution[id][field]!==value;
+ const error=wrongReference||newErrors.length>0;
+ if(error){
+  state.cells[id][field]=previous; // Annulation de la saisie incorrecte uniquement
+  lastErrorCellId=id; // Cadre rouge conservé jusqu'à une saisie correcte sur cette case
+  mistakes++;
+  if(mistakes>=MAX_ERRORS){
+   gameLost=true;stopTimer();removeActiveSave();
+   try{addGameResult(state.cols+'x'+state.rows,Math.max(1,elapsedMs),mistakes,clueCount(),'lost')}
+   catch(e){console.warn('Défaite non enregistrée',e)}
+  }
+  render();
+  if(gameLost&&campaign){campLose();return;}
+  if(gameLost){showBoardOverlay('lost','PERDU','3 erreurs sur 3 · '+timingDetail());message('PERDU : 3 erreurs sur 3. La partie est terminée.');}
+  else{showBoardOverlay('error','ERREUR '+mistakes+'/'+MAX_ERRORS,'',1100);message('Erreur '+mistakes+'/'+MAX_ERRORS+' : '+(field==='n'?'chiffre':'couleur')+(wrongReference?' différent de la solution.':' incompatible avec un indice voisin.')+' Saisie annulée.');}
+  return;
+ }
+ // Seules les saisies correctes deviennent annulables.
+ state.cells[id][field]=previous;
+ push();
+ state.cells[id][field]=value;
+ delete state.cells[id][candidateKey(field)];
+ if(lastErrorCellId===id)lastErrorCellId=null;
+ render();
+ if(finishGameIfSolved())return;
+ if(after.length)message('Attention : un indice voisin reste non respecté.');
+ else message('Valeur enregistrée.');
+}
+$('difficulty').onclick=()=>{const d=evaluateDifficulty(state);displayDifficulty(d);message(difficultySummary(d));};$('solve').onclick=runSolver;$('generate').onclick=generatePuzzle;$('clear').onclick=()=>{if(gameLost||gameCompleted)return message('Partie terminée.');if(!selected)return;if((mode==='creation'&&selected.type==='cell')||(mode==='jeu'&&selected.type==='clue'))return message('Élément verrouillé dans ce mode.');if(selected.type==='cell'){gameCompleted=false;push();if(candidateMode){delete state.cells[selected.id].miniN;delete state.cells[selected.id].miniC}else state.cells[selected.id]={n:null,c:null}}else{invalidateReference();push();delete state.clues[selected.id]}render()};$('undo').onclick=()=>{if(gameLost||gameCompleted)return message('Partie terminée : impossible d’annuler.');if(!history.length)return message('Aucune action à annuler.');state=history.pop();gameCompleted=false;if(mode==='creation')invalidateReference();render();message('Dernière modification annulée.')};$('check').onclick=()=>{if(gameLost)return message('PERDU : 3 erreurs sur 3.');if(gameCompleted)return message('🎉 Grille déjà résolue ! Temps : '+clockFormat(elapsedMs)+' · Erreurs : '+mistakes);if(finishGameIfSolved())return;const errors=[],seen=new Map();let incomplete=0;state.cells.forEach((v,i)=>{if(v.n===null||v.c===null){incomplete++;return}if(!nums().includes(v.n)||!colors().includes(v.c))errors.push('Case '+(i+1)+' : valeur hors palette');const k=v.n+'|'+v.c;if(seen.has(k))errors.push('Combinaison répétée : cases '+(seen.get(k)+1)+' et '+(i+1));else seen.set(k,i)});for(const [k,clue] of Object.entries(state.clues)){const [a,b]=k.split('-').map(Number),x=state.cells[a],y=state.cells[b];let actual=clue.type==='number'?(x.n!==null&&y.n!==null?x.n+y.n:null):(x.c&&y.c?mix(x.c,y.c):null);if(actual===null)continue;const valid=clue.negative?actual!==clue.value:actual===clue.value;if(!valid)errors.push('Indice entre cases '+(a+1)+' et '+(b+1)+' non respecté')}if(!errors.length&&!incomplete&&mode==='jeu'&&referenceStatus==='unique'&&referenceSolution&&state.cells.some((v,i)=>v.n!==referenceSolution[i].n||v.c!==referenceSolution[i].c)){errors.push('La grille ne correspond pas à la solution unique')}if(!errors.length&&!incomplete&&mode==='jeu'&&referenceStatus==='unique'){if(finishGameIfSolved())return}
+message(errors.length?errors.length+' problème(s) : '+errors.slice(0,3).join(' ; ')+(errors.length>3?'…':''):incomplete?'Aucune contradiction détectée. '+incomplete+' case(s) incomplète(s).':'Toutes les contraintes saisies sont respectées ! (Cela ne vérifie pas une solution originale non importée.)')};$('mode').onclick=()=>{if(campaign&&mode==='jeu')return message('Indices verrouillés en campagne.');if(gameLost||gameCompleted)return message('Partie terminée. Choisis une nouvelle grille.');clearOverlay();if(mode==='jeu'){stats(()=>leaveGame());libraryGridId=null;}candidateMode=false;mode=mode==='creation'?'jeu':'creation';if(mode==='creation'){state.clues=originalClues();history=[];resetTimer();invalidateReference()}else{const diff=evaluateDifficulty(state);displayDifficulty(diff);startTimer();calculateReference()}selected=null;$('mode').textContent=mode==='creation'?'Passer en mode jeu':'Modifier les indices';render();message(mode==='creation'?'Mode préparation : renseigne les indices.':'Mode jeu : remplis les cases, les indices sont verrouillés.')};$('new').onclick=()=>{if(confirm('Effacer la grille actuelle et créer une grille vide ?'))fresh()};$('size').onchange=()=>{if(confirm('Changer de format et repartir sur une grille vide ?'))fresh();else $('size').value=state.cols+'x'+state.rows};function validate(data){if(!data||!Number.isInteger(data.rows)||!Number.isInteger(data.cols)||data.rows<2||data.rows>6||data.cols<2||data.cols>5||!Array.isArray(data.cells)||data.cells.length!==data.rows*data.cols||!data.clues||typeof data.clues!=='object'||Array.isArray(data.clues))throw Error('Format JSON invalide');for(const v of data.cells)if(!v||!(v.n===null||Number.isInteger(v.n))||!(v.c===null||base.includes(v.c)))throw Error('Case invalide');const allowed=new Set();for(let i=0;i<data.rows;i++)for(let j=0;j<data.cols;j++){let a=i*data.cols+j;if(j<data.cols-1)allowed.add(key(a,a+1));if(i<data.rows-1)allowed.add(key(a,a+data.cols))}for(const [k,v] of Object.entries(data.clues))if(!allowed.has(k)||!v||!['number','color'].includes(v.type)||typeof v.negative!=='boolean'||(v.type==='number'?!Number.isInteger(v.value):!mixes.includes(v.value)))throw Error('Indice invalide');return data}function loadData(d){validate(d);stats(()=>leaveGame());candidateMode=false;clearOverlay();lastErrorCellId=null;gameCompleted=false;invalidateReference();gameLost=!!d.gameLost||(Number.isInteger(d.mistakes)&&d.mistakes>=MAX_ERRORS);$('solver-result').hidden=true;resetTimer();elapsedMs=Number.isFinite(d.timerMs)&&d.timerMs>=0?d.timerMs:0;mistakes=Number.isInteger(d.mistakes)&&d.mistakes>=0?d.mistakes:0;const {timerMs,mistakes:oldMistakes,clueCount:storedClueCount,libraryGridId:storedLibraryGridId,gameLost:storedGameLost,gameCompleted:storedCompleted,playMode,gameStart:storedStart,gameEnd:storedEnd,interruptions:storedInterruptions,interrupted:storedInterrupted,legacyTiming:storedLegacy,savedAt,statGameId:storedStatId,statSessionId:storedStatSessionId,...grid}=d;statGameId=storedStatId||null;statSessionId=storedStatSessionId||null;libraryGridId=typeof storedLibraryGridId==='string'?storedLibraryGridId:null;const attemptLabel=$('library-attempt-label');if(attemptLabel)attemptLabel.textContent=libraryGridId?'Grille '+libraryGridId+' — Tentative '+nextLibraryAttempt(libraryGridId):'';state=clone(grid);$('size').value=state.cols+'x'+state.rows;selected=null;history=[];mode='creation';$('mode').textContent='Passer en mode jeu';gameCompleted=!!storedCompleted;const resume=playMode==='jeu'||(playMode===undefined&&elapsedMs>0);if(resume){mode='jeu';legacyTiming=!!storedLegacy||!Number.isFinite(storedStart);gameStart=legacyTiming?Date.now():storedStart;gameEnd=Number.isFinite(storedEnd)?storedEnd:null;interruptions=Number.isInteger(storedInterruptions)?storedInterruptions:0;if(!gameLost&&!gameCompleted){if(!storedInterrupted)interruptions++;interrupted=true;displayDifficulty(evaluateDifficulty({...state,clues:originalClues()}));calculateReference();syncTimer();stats(()=>trackGame('in_progress'))} $('mode').textContent='Modifier les indices'}render();if(gameLost)showBoardOverlay('lost','PERDU','3 erreurs sur 3 · '+timingDetail());else if(gameCompleted)showBoardOverlay('win','Partie terminée',timingDetail())} $('save').onclick=()=>{try{if(campaign){campSave();return;}if(gameLost||gameCompleted)return message('Cette partie est terminée.');const arr=readSaves();const id=activeSaveId||('save-'+Date.now()+'-'+Math.random().toString(36).slice(2));const entry={id,data:snapshot()};const i=arr.findIndex(x=>x.id===id);if(i<0)arr.push(entry);else arr[i]=entry;writeSaves(arr);activeSaveId=id;stats(()=>trackGame('saved'));message('Grille sauvegardée sur cet appareil.')}catch(e){message('Sauvegarde impossible : '+e.message)}};$('load').onclick=()=>{if(campaign)return message('Retourne à l’accueil pour charger une autre partie.');window.CDLSaves('work-saves')};$('export').onclick=()=>{const blob=new Blob([JSON.stringify(snapshot(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='cogit_'+state.cols+'x'+state.rows+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};$('import').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{loadData(JSON.parse(await f.text()));message('Grille importée.')}catch(err){message('Import impossible : '+err.message)}e.target.value=''};window.CDLPlayedLibraryIds=()=>readGames().filter(g=>g.outcome!=='lost').map(g=>g.libraryGridId).filter(Boolean);
+window.CDLStartLibrary=grid=>{
+ if(!grid||typeof grid.id!=='string'||!Array.isArray(grid.solution)||!grid.clues)throw Error('Grille invalide');
+ const fmt=grid.cols+'x'+grid.rows;
+ if(!/^(2x3|3x2|3x3|3x4|4x3|4x4|4x5|5x4|5x5|5x6)-[0-9]{4,}$/.test(grid.id)||!grid.id.startsWith(fmt+'-'))throw Error('Identifiant invalide');
+ loadData({rows:grid.rows,cols:grid.cols,cells:Array.from({length:grid.rows*grid.cols},()=>({n:null,c:null})),clues:grid.clues,libraryGridId:grid.id});
+ $('mode').click();
+ referenceToken++;referenceSolution=clone(grid.solution);referenceStatus='unique';
+ const attempt=nextLibraryAttempt(grid.id);
+ message('Grille '+grid.id+' · Tentative '+attempt+' · '+Object.keys(grid.clues).length+' indices. Bonne partie !');
+ const attemptLabel=$('library-attempt-label');if(attemptLabel)attemptLabel.textContent='Grille '+grid.id+' — Tentative '+attempt;
+};
+
+const DELETED_KEY='cogit_deleted_saves_v1', DATA_META='cogit_data_transfer_v1';
+function readDeleted(){return new Map(JSON.parse(window.CogitProfiles.storage.getItem(DELETED_KEY)||'[]'))}
+function transferMeta(){return JSON.parse(window.CogitProfiles.storage.getItem(DATA_META)||'{}')}
+function showTransferDates(){const m=transferMeta();const fmt=v=>v?new Date(v).toLocaleString('fr-FR'):'jamais';$('data-dates').textContent='Dernière exportation : '+fmt(m.exported)+' · Dernière importation : '+fmt(m.imported)+' · Fichier importé exporté le : '+(m.sourceExported?fmt(m.sourceExported):'non renseigné')}
+function markTransfer(k,source){const m=transferMeta();m[k]=Date.now();if(k==='imported')m.sourceExported=source||null;window.CogitProfiles.storage.setItem(DATA_META,JSON.stringify(m));showTransferDates()}
+function allPayload(){return {type:'CogitData',version:1,exportedAt:new Date().toISOString(),saves:readSaves(),deleted:[...readDeleted()],games:readGames(),records:readRecords(),campaigns:campStore()}}
+function validateAll(o){
+ if(!o||o.type!=='CogitData'||o.version!==1||!Array.isArray(o.saves)||!Array.isArray(o.games)||!Array.isArray(o.deleted)||!o.records||typeof o.records!=='object'||Array.isArray(o.records))throw Error('Fichier de données Cogit non reconnu');
+ if(!o.games.every(validGame))throw Error('Historique invalide');
+ const ids=new Set();for(const x of o.saves){if(!x||typeof x.id!=='string'||!x.id||ids.has(x.id))throw Error('Identifiant de sauvegarde invalide');ids.add(x.id);validate(x.data);if(!RECORD_FORMATS.includes(x.data.cols+'x'+x.data.rows)||x.data.gameLost||x.data.gameCompleted)throw Error('Sauvegarde invalide');}
+ for(const x of o.deleted)if(!Array.isArray(x)||x.length!==2||typeof x[0]!=='string'||!Number.isFinite(x[1])||x[1]<0)throw Error('Suppression invalide');
+ for(const [f,r] of Object.entries(o.records))if(!RECORD_FORMATS.includes(f)||!validRecord(r))throw Error('Record invalide');
+}
+function mergeAll(local,o){
+ validateAll(o);const deleted=new Map(local.deleted);for(const [id,t] of o.deleted)deleted.set(id,Math.max(deleted.get(id)||0,t));
+ const saves=new Map();let conflicts=0;for(const x of [...local.saves,...o.saves]){if(deleted.has(x.id))continue;const prev=saves.get(x.id);if(prev&&JSON.stringify(prev.data)!==JSON.stringify(x.data))conflicts++;if(!prev||(x.data.savedAt||0)>(prev.data.savedAt||0))saves.set(x.id,x)}
+ const games=new Map(local.games.map(g=>[g.id,g]));for(const g of o.games)if(!games.has(g.id))games.set(g.id,g);
+ const arr=[...games.values()];const records={};for(const source of [local.records,o.records])for(const [f,r] of Object.entries(source)){if(arr.some(g=>g.format===f&&g.outcome!=='lost'&&g.timeMs===r.timeMs&&g.errors===r.errors))continue;if(betterRecord(r,records[f]))records[f]=r;}
+ return {saves:[...saves.values()],deleted:[...deleted],games:arr,records:rebuildRecords(arr,records),conflicts,campaigns:mergeCamp(local.campaigns||{active:null,finished:[]},o.campaigns||{active:null,finished:[]})};
+}
+function applyAll(m){const values=[[CAMP_KEY,JSON.stringify(m.campaigns)],[SAVES_KEY,JSON.stringify(m.saves)],[DELETED_KEY,JSON.stringify(m.deleted)],[GAMES_KEY,JSON.stringify(m.games)],[RECORDS_KEY,JSON.stringify(m.records)],...Object.entries(m.records).map(([f,r])=>['colordigitlogic_record_'+f,String(r.timeMs)])];const old=values.map(([k])=>[k,window.CogitProfiles.storage.getItem(k)]);try{for(const [k,v] of values)window.CogitProfiles.storage.setItem(k,v)}catch(e){for(const [k,v] of old){if(v===null)window.CogitProfiles.storage.removeItem(k);else window.CogitProfiles.storage.setItem(k,v)}throw e}refreshSaves();renderRecords();migrateCampaigns();campHome();}
+$('export-all').onclick=()=>{try{const blob=new Blob([JSON.stringify(allPayload(),null,2)],{type:'application/json'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Cogit_Data.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);markTransfer('exported');$('data-status').textContent='Téléchargement demandé. Vérifie le fichier Cogit_Data.json dans Fichiers ou Téléchargements, puis déplace-le dans ton dossier partagé.'}catch(e){$('data-status').textContent='Export impossible : '+e.message}};
+$('import-all').onclick=()=>$('all-file').click();
+$('all-file').onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{const o=JSON.parse(await f.text());const m=mergeAll(allPayload(),o);const source=typeof o.exportedAt==='string'?Date.parse(o.exportedAt):NaN;const known=Number.isFinite(source);const dateLabel=known?new Date(source).toLocaleString('fr-FR'):'non renseignée';const older=known&&source<(transferMeta().exported||0);const warning=older?'\nAttention : ce fichier est antérieur à ta dernière exportation locale. Vérifie que la synchronisation est terminée.\n':'';if(!confirm('Date d’exportation du fichier : '+dateLabel+'\n'+warning+'\nFusionner les données ? Résultat : '+m.saves.length+' sauvegarde(s), '+m.games.length+' partie(s) dans l’historique.'+(m.conflicts?' '+m.conflicts+' sauvegarde(s) différente(s) : la plus récente sera conservée.':'')+' Les suppressions déjà enregistrées sont respectées.'))return;applyAll(m);markTransfer('imported',known?source:null);$('data-status').textContent='Fichier exporté le : '+dateLabel+' · Fusion terminée : '+m.saves.length+' sauvegarde(s), '+m.games.length+' partie(s).'}catch(err){$('data-status').textContent='Import impossible : '+err.message}finally{e.target.value=''}};
+showTransferDates();
+
+
+const CAMP_KEY='cogit_campaign_v1';let campaign=null,campBusy=false;
+function campType(n){return ({3:'Mini campagne',4:'Campagne courte',7:'Campagne longue'})[n]||'Campagne'}
+function campSlots(o){const slots={...(o.activeByLength||{})};if(o.active?.grids?.length){const n=o.active.grids.length;if(!slots[n])slots[n]=o.active}return slots}
+function campStore(){const o=JSON.parse(window.CogitProfiles.storage.getItem(CAMP_KEY)||'{"active":null,"finished":[]}');o.catalog ||= [];o.counter ||= 0;o.activeByLength=campSlots(o);delete o.active;return o}
+function campWrite(o){window.CogitProfiles.storage.setItem(CAMP_KEY,JSON.stringify(o));campHome();stats(()=>{for(const c of Object.values(o.activeByLength))trackCamp(c,"in_progress");for(const c of o.finished)trackCamp(c,"completed",true)})}
+function campCode(c){return c.grids.map(g=>g.id).join(',')}
+function campIds(d){return d.code.includes(',')?d.code.split(','):d.code.split('-').map((n,i)=>CAMPAIGN_FORMATS[i]+'-'+String(n).padStart(4,'0'))}
+function hasNegative(g){return Object.values(g.clues).some(c=>c.negative)}
+function campNeg(c){return c.negative??(c.grids?c.grids.some(hasNegative):false)}
+function refreshNegative(){const r=readRecords();const good=f=>r[f]&&!r[f].legacy&&r[f].errors===0&&!(r[f].aids||0);const unlocked=good('4x5')||good('5x4')||good('5x6');const high=!!good('5x6');const k='cogit_negative_preference';let pref=window.CogitProfiles.storage.getItem(k);if(high&&window.CogitProfiles.storage.getItem(k+'_high')!=='1'){pref='true';window.CogitProfiles.storage.setItem(k,pref);window.CogitProfiles.storage.setItem(k+'_high','1')}for(const id of ['library-filter','camp-negative']){const el=$(id);el.disabled=!unlocked;el.checked=unlocked&&pref==='true';el.onchange=()=>{window.CogitProfiles.storage.setItem(k,String(el.checked));refreshNegative()}}}
+
+function campHome(){refreshNegative();const o=campStore();$('home-profile').textContent='Pseudo : '+(o.profile?.name||'Non défini')+(window.CogitProfiles.current.test?' [TEST]':'');$('camp-profile').textContent=o.profile?.name?'Pseudo : '+o.profile.name:'Sans pseudo';$('camp-start').textContent='Campagne';const slots=$('camp-slots');slots.replaceChildren();for(const n of [3,4,7]){const c=o.activeByLength[n],row=document.createElement('div');row.className='library-panel';const title=document.createElement('strong');title.textContent=campType(n)+' · '+n+' niveaux';row.append(title);const info=document.createElement('p');info.className='muted';info.textContent=c?campName(c)+' · Étape '+(c.index+1)+'/'+n+' · Jeu : '+longClock(c.results.reduce((a,r)=>a+r.time,0)+(c.failedTime||0)+(c.current?.timerMs||0))+' · '+(campNeg(c)?'Indices négatifs autorisés':'Sans indices négatifs'):'Aucune campagne en cours';row.append(info);if(c)row.append(campBar(c));const b=document.createElement('button');b.textContent=c?'Reprendre':'Démarrer';b.disabled=campBusy;b.onclick=()=>campStart(false,null,n);row.append(b);if(c){const x=document.createElement('button');x.textContent='Abandonner';x.disabled=campBusy;x.onclick=()=>abandonCamp(n);row.append(x)}slots.append(row)}}
+function openCamp(){refreshNegative(); $('camp-catalog').hidden=true;campHome();window.CDLView.show('campaign') }
+function abandonCamp(n){const o=campStore(),c=o.activeByLength[n];if(!c||!confirm('Abandonner '+campName(c)+' ? La progression sera perdue, mais la campagne restera disponible pour être rejouée.'))return;stats(()=>trackCamp(c,"abandoned"));o.abandoned=[...new Set([...(o.abandoned||[]),c.id])];delete o.activeByLength[n];campWrite(o);$('camp-catalog').hidden=true;}
+
+function campPersist(){if(!campaign)return;const o=campStore();campaign.updated=Date.now();o.activeByLength[campaign.grids.length]=clone(campaign);campWrite(o)}
+function campSave(){if(!campaign)return;campaign.current=campaign.waiting?null:snapshot();campPersist();message('Campagne sauvegardée.');}
+function campTotals(){const a=campaign.results;return {time:a.reduce((n,r)=>n+r.time,0)+campaign.failedTime+(campaign.waiting?0:elapsed()),errors:a.reduce((n,r)=>n+r.errors,0)+campaign.failedErrors+(campaign.waiting?0:mistakes),interruptions:a.reduce((n,r)=>n+r.interruptions,0)+campaign.failedInterruptions+(campaign.waiting?0:interruptions)}}
+function campBar(c){const bar=document.createElement('div');bar.style.cssText='display:flex;gap:4px;margin:8px 0';c.grids.forEach((g,i)=>{const x=document.createElement('div');x.style.cssText='flex:1;text-align:center;font-size:11px';const b=document.createElement('div');b.style.cssText='height:9px;border-radius:5px;background:'+(i<c.results.length?'#32965d':i===c.index?(c.waiting==='lost'?'#dc4545':'#4285df'):'#bbb');x.append(b, g.cols+'×'+g.rows);bar.append(x)});return bar}
+function campRender(){const el=$('camp-progress');el.hidden=!campaign;if(!campaign)return;el.replaceChildren();const t=campTotals();el.append(campName(campaign)+' — Étape '+(campaign.index+1)+'/'+campaign.grids.length+' · Jeu : '+longClock(t.time)+' · Écoulé : '+longClock((campaign.end||Date.now())-campaign.start)+' · Interruptions : '+t.interruptions,campBar(campaign));}
+function campLaunch(){const g=campaign.grids[campaign.index];if(campaign.current)loadData(campaign.current);else window.CDLStartLibrary(g);window.CDLView.show('work');campRender();campSave()}
+function campNext(){campaign.index++;campaign.waiting=false;campaign.current=null;campLaunch()}
+function campSummary(c){const el=document.createElement('div'),table=document.createElement('table');table.style.cssText='width:100%;font-size:.85rem';const rows=c.grids.map((g,i)=>{const r=c.results[i];if(r)return r;if(!c.end&&i===c.index&&!c.waiting||!c.end&&i===c.index&&c.waiting==='lost'){const cur=c.current;return {id:g.id,time:(c.failedTime||0)+(cur?.timerMs||0),attempts:(c.failedAttempts||0)+(cur?1:0),errors:(c.failedErrors||0)+(cur?.mistakes||0),interruptions:(c.failedInterruptions||0)+(cur?.interruptions||0)}}return {id:g.id,pending:true}});const sum=k=>rows.reduce((n,r)=>n+(r[k]||0),0);for(const row of [['Format','N°','Jeu','Essais','Erreurs'],...rows.map(r=>[r.id.split('-')[0],r.id.split('-')[1],r.pending?'—':longClock(r.time),r.pending?'—':r.attempts,r.pending?'—':r.errors]),['Total','',longClock(sum('time')),sum('attempts'),sum('errors')]]){const tr=table.insertRow();for(const v of row)tr.insertCell().textContent=v}el.append(document.createTextNode(campName(c)),table,document.createTextNode('Temps écoulé : '+longClock((c.end||Date.now())-c.start)+' · Interruptions : '+sum('interruptions')));return el}
+function campWin(){campaign.results.push({id:libraryGridId,aids:(campaign.failedAids||0)+aidCount(),time:campaign.failedTime+elapsedMs,errors:campaign.failedErrors+mistakes,attempts:campaign.failedAttempts+1,interruptions:campaign.failedInterruptions+interruptions});campaign.failedAids=0;campaign.failedTime=campaign.failedErrors=campaign.failedAttempts=campaign.failedInterruptions=0;campaign.waiting=true;campaign.current=null;if(campaign.index===campaign.grids.length-1){campaign.end=Date.now();campaign.updated=campaign.end;const o=campStore();delete o.activeByLength[campaign.grids.length];o.finished.push(clone(campaign));campWrite(o)}else campPersist();campOverlay()}
+function campOverlay(){showBoardOverlay('win',campaign.index===campaign.grids.length-1?'CAMPAGNE TERMINÉE !':'Bravo ! Grille '+campaign.grids[campaign.index].cols+'×'+campaign.grids[campaign.index].rows+' passée !');const el=$('board').querySelector('.overlay-content');el.append(campBar(campaign));if(campaign.index===campaign.grids.length-1){el.append(campSummary(campaign),shareButton(campaign));}else{const b=document.createElement('button');b.textContent='Grille suivante';b.style.pointerEvents='auto';b.onclick=campNext;el.append(b)}campRender()}
+function campLostOverlay(){showBoardOverlay('lost','NIVEAU PERDU !','Grille '+campaign.grids[campaign.index].id+' · 3 erreurs');const el=$('board').querySelector('.overlay-content');const b=el.querySelector('button');b.textContent='Relance';b.onclick=()=>{campaign.waiting=false;campaign.current=null;campLaunch()};el.append(campBar(campaign));campRender()}
+function campLose(){campaign.failedAids=(campaign.failedAids||0)+aidCount();campaign.failedTime+=elapsedMs;campaign.failedErrors+=mistakes;campaign.failedAttempts++;campaign.failedInterruptions+=interruptions;campaign.current=null;campaign.waiting='lost';campPersist();campLostOverlay()}
+async function campStart(numbered=false,entry=null,length=7){const o=campStore();if(numbered&&!entry){const input=prompt('Collez le lien ou le code de campagne :');if(input!==null)return importCampaign(input);return}if(campBusy)return;length=entry?campIds(entry).length:length;const active=o.activeByLength[length];if(active){if(entry){alert("Une campagne de ce type est déjà en cours.");return}campaign=clone(active);if(campaign.waiting){window.CDLStartLibrary(campaign.grids[campaign.index]);gameCompleted=campaign.waiting!=='lost';gameLost=campaign.waiting==='lost';stopTimer();window.CDLView.show('work');if(gameLost)campLostOverlay();else campOverlay()}else campLaunch();return}const ids=entry?campIds(entry):null;const negative=entry?campNeg(entry):$('camp-negative').checked;const formats=ids?ids.map(id=>id.split('-')[0]):CAMPAIGN_FORMATS.slice(0,length).map(f=>{const alt={'2x3':'3x2','3x4':'4x3','4x5':'5x4'}[f];return alt&&Math.random()<0.5?alt:f});campBusy=true;campHome();try{const grids=await Promise.all(formats.map(async(f,i)=>{const r=await fetch('./grilles/'+f+'.json');if(!r.ok)throw Error(f);const d=await r.json();const pool=d.grids.filter(g=>negative||!hasNegative(g));const g=ids?d.grids.find(g=>g.id===ids[i]):pool[Math.floor(Math.random()*pool.length)];if(!g)throw Error('Grille introuvable : '+f);return g}));if(campStore().activeByLength[length])throw Error('Une campagne de ce type est déjà en cours.');const def=entry||newDefinition(grids,negative);campaign={appVersion:"2.4.0",negative,id:crypto.randomUUID(),definitionId:def.id,name:def.name,start:Date.now(),index:0,grids,results:[],failedTime:0,failedErrors:0,failedAttempts:0,failedInterruptions:0,waiting:false,current:null};$('camp-catalog').hidden=true;campLaunch()}catch(e){alert('Campagne impossible : '+e.message)}finally{campBusy=false;campHome()}}
+function campHistory(){const el=$('camp-history-list');el.replaceChildren();const o=campStore();for(const active of Object.values(o.activeByLength)){const h=document.createElement('h3');h.textContent=campType(active.grids.length)+' en cours';const d=document.createElement('details');const t=document.createElement('summary');t.textContent=campName(active)+' · '+active.results.length+'/'+active.grids.length+' réussies — Voir le bilan provisoire';d.append(t,campBar(active),campSummary(active));el.append(h,d)}const heading=document.createElement('h3');heading.textContent='Campagnes terminées et records';el.append(heading);const arr=o.finished.sort((a,b)=>{const sum=(c,k)=>c.results.reduce((n,r)=>n+r[k],0);return sum(a,'attempts')-sum(b,'attempts')||sum(a,'errors')-sum(b,'errors')||sum(a,'time')-sum(b,'time')});const seen=new Set();arr.forEach((c,i)=>{const group=c.grids.length+':'+campNeg(c);const best=!seen.has(group);seen.add(group);const d=document.createElement('details');const h=document.createElement('summary');h.textContent=(best?'Record · ':'')+campType(c.grids.length)+' · '+(campNeg(c)?'Indices négatifs autorisés':'Sans indices négatifs')+' · '+new Date(c.end).toLocaleString('fr-FR');h.textContent=campName(c)+' · '+h.textContent;d.append(h,campSummary(c),shareButton(c));el.append(d)});if(!arr.length)el.append(document.createTextNode('Aucune campagne terminée.'))}
+function mergeCamp(a,b){const done=new Map();for(const c of [...a.finished,...b.finished])done.set(c.id,c);const abandoned=[...new Set([...(a.abandoned||[]),...(b.abandoned||[])])];const candidates=[...Object.values(campSlots(a)),...Object.values(campSlots(b))].filter(c=>c&&!done.has(c.id)&&!abandoned.includes(c.id)).sort((x,y)=>y.updated-x.updated);const catalog=new Map();for(const d of [...(a.catalog||[]),...(b.catalog||[])])if(d&&typeof d.id==='string'&&typeof d.name==='string'&&validCode(d.code)){const prev=catalog.get(d.id);if(!prev||prev.received||!d.received)catalog.set(d.id,d);}const activeByLength={};for(const c of candidates)activeByLength[c.grids.length] ||= c;return {abandoned,activeByLength,finished:[...done.values()],catalog:[...catalog.values()],counter:Math.max(a.counter||0,b.counter||0),profile:a.profile?.name?.trim()?a.profile:b.profile?.name?.trim()?b.profile:a.profile||b.profile}}
+
+function validCode(code){if(typeof code!=='string')return false;if(/^\d{1,3}(?:-\d{1,3}){6}$/.test(code))return true;const ids=code.split(',');return [3,4,7].includes(ids.length)&&ids.every((id,i)=>{const f=CAMPAIGN_FORMATS[i],alt={'2x3':'3x2','3x4':'4x3','4x5':'5x4'}[f];return /^\d+x\d+-\d{4,}$/.test(id)&&[f,alt].includes(id.split('-')[0])})}
+function normalizeCampName(name){return name.replace(/ (\d+)$/,(_,n)=>'_'+n.padStart(2,'0'))}function campName(c){return normalizeCampName(c.name||'Campagne '+campCode(c))}
+function newDefinition(grids,negative){const o=campStore();const d={id:crypto.randomUUID(),name:(o.profile?.name||'Campagne')+'_'+String(++o.counter).padStart(2,'0'),code:campCode({grids}),negative,received:false};o.catalog.push(d);campWrite(o);return d}
+function renameOwnCampaigns(o){
+ const names=new Map();
+ for(const d of o.catalog){if(d.received)continue;const m=d.name.match(/(?:_| )(\d+)$/);if(!m)continue;d.name=(o.profile?.name||'Campagne')+'_'+m[1].padStart(2,'0');names.set(d.id,d.name)}
+ for(const c of [...o.finished,...Object.values(o.activeByLength)])if(names.has(c.definitionId))c.name=names.get(c.definitionId);
+ return o;
+}
+function migrateCampaigns(){const o=campStore();for(const d of o.catalog)d.name=normalizeCampName(d.name);for(const c of [...o.finished,...Object.values(o.activeByLength)])if(c.name)c.name=normalizeCampName(c.name);for(const c of [...o.finished,...Object.values(o.activeByLength)]){if(c.definitionId)continue;const d={id:c.id,name:(o.profile?.name||'Campagne')+'_'+String(++o.counter).padStart(2,'0'),code:campCode(c),negative:campNeg(c),received:false};c.definitionId=d.id;c.name=d.name;o.catalog.push(d)}renameOwnCampaigns(o);campWrite(o)}
+function editProfile(first=false){const o=campStore();const name=prompt(first?'Bienvenue dans Cogiku ! Choisissez un pseudo (facultatif). Annuler ou laisser vide pour continuer sans pseudo.':'Votre pseudo (vide pour jouer sans pseudo) :',o.profile?.name||'');if(name===null&&!first)return;if(/^[\s]*[=+@-]/.test((name||'').trim())||/[\x00-\x1f]/.test(name||'')){alert('Pseudo invalide');if(first)editProfile(true);return}o.profile={name:(name||'').trim().slice(0,40),updated:Date.now()};renameOwnCampaigns(o);campWrite(o);window.CogitStats?.profileChanged()}
+function shareButton(c){const b=document.createElement('button');b.textContent='Partager la campagne';b.style.pointerEvents='auto';b.onclick=()=>{const u=new URL('https://pixou2000.github.io/Cogit/');u.searchParams.set('campagne',c.code?campIds(c).join(','):campCode(c));u.searchParams.set('longueur',String(c.grids?.length||campIds(c).length));u.searchParams.set('negatifs',campNeg(c)?'1':'0');u.searchParams.set('nom',campName(c));u.searchParams.set('id',c.definitionId||c.id);const link=u.href;$('camp-share-name').textContent=campType(c.grids?.length||campIds(c).length)+' · '+campName(c);$('camp-share-link').value=link;$('camp-share-status').textContent='';$('camp-share-dialog').showModal();$('camp-share-link').focus();$('camp-share-link').select()};return b}
+async function importCampaign(input){try{let code,name,id,negative=false; if(validCode(input.trim())){code=input.trim();name='Campagne '+code;id='code-'+code}else{const u=new URL(input.trim());code=u.searchParams.get('campagne');negative=u.searchParams.get('negatifs')==='1';name=(u.searchParams.get('nom')||'Campagne '+code).slice(0,100);id=(u.searchParams.get('id')||'shared-'+name+'-'+code).slice(0,200)}if(!validCode(code))throw Error('Code de campagne invalide');const o=campStore();let d=o.catalog.find(x=>x.id===id&&x.code===code);if(!d){if(o.catalog.some(x=>x.id===id))id=crypto.randomUUID();d={id,name:normalizeCampName(name),code,negative,received:true};o.catalog.push(d);campWrite(o)}openCamp();showCatalog(d.received);if(!o.activeByLength[campIds(d).length]&&confirm('Commencer '+d.name+' ?'))await campStart(false,d);else if(o.activeByLength[campIds(d).length])alert('Campagne enregistrée. Terminez ou abandonnez la campagne en cours avant de la jouer.')}catch(e){alert('Import impossible : '+e.message)}}
+function showCatalog(received){const el=$('camp-catalog');el.hidden=false;el.replaceChildren();const heading=document.createElement('h3');heading.textContent=received?'Campagnes reçues':'Mes campagnes';el.append(heading);const o=campStore();for(const d of o.catalog.filter(x=>!!x.received===received)){const row=document.createElement('div');row.className='camp-entry';const title=document.createElement('strong');title.textContent=campType(campIds(d).length)+" · "+d.name;const play=document.createElement('button');play.textContent='Jouer / rejouer';play.disabled=!!o.activeByLength[campIds(d).length];play.onclick=()=>campStart(false,d);row.append(title,play,shareButton(d));el.append(row)}if(el.children.length===1)el.append(document.createTextNode('Aucune campagne.'))}
+function chooseSwitch(){return new Promise(resolve=>{const d=document.createElement('dialog');d.style.maxWidth='420px';const h=document.createElement('h2');h.textContent='Partie en cours';const p=document.createElement('p');p.textContent='Voulez-vous sauvegarder votre partie avant de changer de joueur ?';d.append(h,p);let choice='cancel';for(const [value,label] of [['save','Sauvegarder et changer'],['discard','Changer sans sauvegarder'],['cancel','Annuler']]){const b=document.createElement('button');b.type='button';b.textContent=label;b.style.display='block';b.style.margin='8px 0';b.onclick=()=>{choice=value;d.close()};d.append(b)}d.addEventListener('close',()=>{d.remove();resolve(choice)},{once:true});document.body.append(d);d.showModal()})}
+window.CogitBeforeSwitch=async()=>{if(mode!=='jeu'||gameCompleted||gameLost)return true;const choice=await chooseSwitch();if(choice==='cancel')return false;if(choice==='discard'){if(!campaign)stats(()=>leaveGame());return true;}try{if(campaign){campSave();return true;}const arr=readSaves(),id=activeSaveId||('save-'+Date.now()+'-'+Math.random().toString(36).slice(2));const entry={id,data:snapshot()},i=arr.findIndex(x=>x.id===id);if(i<0)arr.push(entry);else arr[i]=entry;writeSaves(arr);activeSaveId=id;stats(()=>trackGame('saved'));return true}catch(e){alert('Sauvegarde impossible : '+e.message);return false}};
+$('backup-profiles').onclick=()=>window.CogitProfiles.backup().catch(e=>alert(e.message));$('restore-profiles').onclick=()=>$('profiles-file').click();$('profiles-file').onchange=async e=>{try{const f=e.target.files[0];if(f)await window.CogitProfiles.restore(JSON.parse(await f.text()))}catch(err){alert('Restauration impossible : '+err.message)}finally{e.target.value=''}};
+$('profiles-manage').onclick=()=>window.CogitProfiles.show();$('profile-edit').onclick=()=>editProfile();$('camp-own').onclick=()=>showCatalog(false);$('camp-received').onclick=()=>showCatalog(true);$('camp-stats').onclick=()=>{campHistory();window.CDLView.show('camp-history')};$('camp-history-back').onclick=openCamp;$('camp-share-close').onclick=()=>$('camp-share-dialog').close();$('camp-share-copy').onclick=async()=>{const field=$('camp-share-link');field.select();try{await navigator.clipboard.writeText(field.value);$('camp-share-status').textContent='Lien copié.'}catch(e){$('camp-share-status').textContent='Lien sélectionné : utilisez Copier.'}};
+
+window.CDLCampLeave=()=>{if(campaign){pauseTimer();if(!campaign.end){if(!campaign.waiting){interruptions++;interrupted=true;}campSave()}campaign=null;$('work-hint').hidden=true;$('camp-progress').hidden=true;refreshNegative();}};$('camp-start').onclick=openCamp;$('camp-back').onclick=()=>window.CDLView.show('home');$('camp-number').onclick=()=>campStart(true);campHome();
+
+let statGameId=null,statSessionId=null;
+function stats(fn){try{if(window.CogitStats?.enabled())fn()}catch(e){console.warn('Statistiques Cogit',e)}}
+function trackGame(status,entry){if(!state||gameStart===null)return;const T=window.CogitStats;statGameId ||= entry?.id||crypto.randomUUID();const clues=originalClues(), vals=Object.values(clues), fmt=state.cols+'x'+state.rows, diff=currentDifficulty;const canonical=JSON.stringify([fmt,Object.keys(clues).sort().map(k=>[k,clues[k].type,clues[k].value,!!clues[k].negative])]);statSessionId ||= T.sessionId();const captured={game_id:statGameId,session_id:statSessionId,grid_id:libraryGridId||undefined,format:fmt,difficulty:diff?.level,difficulty_version:'D1.0',clue_count:vals.length,negative_clue_count:vals.filter(c=>c.negative).length,source:libraryGridId?'library':'custom',mode:campaign?'campaign':'individual',campaign_run_id:campaign?.id,campaign_step:campaign?campaign.index+1:undefined,attempt_number:libraryGridId?(entry?numberedAttempts(readGames()).get(entry.id):nextLibraryAttempt(libraryGridId)):undefined,started_at:legacyTiming?undefined:new Date(gameStart).toISOString(),updated_at:new Date().toISOString(),finished_at:['won','lost','abandoned','solved'].includes(status)?new Date().toISOString():undefined,status,errors:mistakes,aids:aidCount(),play_time_ms:elapsed(),wall_time_ms:wallTime(),interruptions:legacyTiming?undefined:interruptions,app_version:'2.4.0',historical:false};const grid={grid_id:libraryGridId||undefined,format:fmt,source:captured.source,clue_count:vals.length,number_clues:vals.filter(c=>c.type==='number').length,color_clues:vals.filter(c=>c.type==='color').length,negative_clues:captured.negative_clue_count,difficulty:diff?.level,difficulty_version:'D1.0',first_seen:new Date().toISOString(),app_version:'2.4.0'};for(const k of ['passes','removed','hiddenSingles','edgeRemovals','allDifferentRemovals','unresolved','possibilities','solved','contradiction'])grid[k]=diff?.[k];T.game(captured,grid,canonical)}
+function leaveGame(){if(mode==='jeu'&&!gameCompleted&&!gameLost&&gameStart!==null&&!activeSaveId&&!campaign)trackGame('abandoned')}
+function trackCamp(c,status,once=false,historical=false){const sum=k=>c.results.reduce((n,r)=>n+(r[k]||0),0);window.CogitStats.campaign({campaign_run_id:c.id,campaign_code:campCode(c),campaign_length:c.grids.length,negative_enabled:campNeg(c),started_at:new Date(c.start).toISOString(),updated_at:new Date(c.updated||Date.now()).toISOString(),finished_at:c.end?new Date(c.end).toISOString():undefined,status,completed_grids:c.results.length,total_attempts:sum('attempts')+(c.failedAttempts||0),total_aids:sum('aids')+(c.failedAids||0)+Object.values(c.current?.clues||{}).filter(x=>x.assisted===true).length,total_errors:sum('errors')+(c.failedErrors||0)+(c.current?.mistakes||0),play_time_ms:sum('time')+(c.failedTime||0)+(c.current?.timerMs||0),wall_time_ms:(c.end||Date.now())-c.start,interruptions:sum('interruptions')+(c.failedInterruptions||0)+(c.current?.interruptions||0),app_version:historical?undefined:c.appVersion, historical},once)}
+window.CDLLoad=loadData;window.CDLNew=fresh;window.CDLMode=()=>mode;fresh();refreshSaves();addEventListener('storage',refreshSaves);timerInterval=setInterval(syncTimer,250);if(!campStore().profile)editProfile(true);migrateCampaigns();window.CogitStats?.init({pseudo:()=>window.CogitProfiles.statsName(campStore().profile?.name||''),repair:()=>{for(const c of campStore().finished)trackCamp(c,'completed',true)},history:()=>{const games=readGames(),attempts=numberedAttempts(games);for(const g of games)window.CogitStats.historical(g,attempts.get(g.id));for(const c of campStore().finished)trackCamp(c,'completed',true,true)},tick:()=>stats(()=>{if(mode==='jeu'&&!gameCompleted&&!gameLost&&gameStart!==null)trackGame(activeSaveId?'saved':'in_progress')})});const incoming=new URL(location.href);if(incoming.searchParams.has("campagne")){history.replaceState(null,"",location.pathname);importCampaign(incoming.href)}window.CogikuSync.init({snapshot:allPayload,merge:(a,b)=>{for(const x of Object.values(campSlots(a.campaigns)))for(const y of Object.values(campSlots(b.campaigns)))if(x.grids.length===y.grids.length&&x.id!==y.id&&!a.campaigns.finished.some(c=>c.id===y.id)&&!b.campaigns.finished.some(c=>c.id===x.id)&&!(a.campaigns.abandoned||[]).includes(y.id)&&!(b.campaigns.abandoned||[]).includes(x.id))throw Error("Deux campagnes actives de même longueur : résolution manuelle nécessaire");return mergeAll(a,b)},apply:applyAll,safe:()=>!document.body.classList.contains('screen-work')&&!campaign});
+})();
+</script><script>if ("serviceWorker" in navigator) {window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(console.warn));}</script></body></html>
