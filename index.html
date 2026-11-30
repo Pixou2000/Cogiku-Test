@@ -215,7 +215,7 @@ body{background:#f3f6fa}header{padding:9px 14px}header h1{font-size:1.05rem}head
  addEventListener('resize',()=>{window.CDLView.sync(window.CDLMode())});
  document.body.className='screen-home';
 })();
-</script><script src="./profiles.js"></script><script src="./statistics.js"></script><script src="./sync.js?v=test3"></script><script>
+</script><script src="./profiles.js"></script><script src="./statistics.js"></script><script src="./sync.js?v=test6"></script><script>
 (()=>{'use strict';const $=id=>document.getElementById(id);const base=['bleu','rouge','jaune','blanc','noir'];const paint={jaune:'#f4d64e',rouge:'#ed6465',bleu:'#64a7e6',blanc:'#fff',noir:'#30343a',orange:'#ef9b40',violet:'#a078cb',vert:'#65b67e'};const mixes=['bleu','rouge','jaune','blanc','noir','violet','vert','orange'];let elapsedMs=0,startedAt=null,timerInterval=null,gameStart=null,gameEnd=null,interruptions=0,interrupted=false,legacyTiming=false,pageAway=false;let state,selected=null,history=[],mode='creation',mistakes=0;let referenceSolution=null,referenceStatus='unchecked',referenceToken=0;let gameCompleted=false,gameLost=false;let overlayTimer=null,overlayVersion=0;const MAX_ERRORS=3;let generating=false;let currentDifficulty=null;let libraryGridId=null;let activeSaveId=null;const clone=x=>JSON.parse(JSON.stringify(x));function elapsed(){return elapsedMs+(startedAt===null?0:Date.now()-startedAt)}
 function clockFormat(ms){let t=Math.floor(ms/1000);return String(Math.floor(t/3600)).padStart(2,'0')+':'+String(Math.floor(t/60)%60).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}
 function longClock(ms){const days=Math.floor(ms/86400000);return (days?days+'j ':'')+clockFormat(ms%86400000)}
