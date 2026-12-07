@@ -30,7 +30,7 @@ async function sync(force=false,isRetry=false){
  let acquired=false;
  try{
   if(!locks){showTime('sync-lock','Verrou inter-onglets indisponible : garder un seul onglet ouvert');await runSync(force);return;}
-  await locks.request('cogiku-sync:'+window.CogitProfiles.current.id,{ifAvailable:true},async lock=>{
+  await locks.request('cogiku-test-sync:'+window.CogitProfiles.current.id,{ifAvailable:true},async lock=>{
    if(!lock){showTime('sync-lock','Synchronisation en cours sur un autre onglet');retrySoon();return;}
    acquired=true;showTime('sync-lock','Synchronisation en cours sur cet onglet');await runSync(force);
   });
