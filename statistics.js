@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const URL='https://script.google.com/macros/s/AKfycbwcjpOyzCde3WfKxNwMUoI4pyMosM5Ifu_CoyTFBVSRconcSD_Htp3FTcbo_HGV8BMjuw/exec', KEY='cogit_stats_v1', version='2.5.1-test6';
+const URL='https://script.google.com/macros/s/AKfycbwcjpOyzCde3WfKxNwMUoI4pyMosM5Ifu_CoyTFBVSRconcSD_Htp3FTcbo_HGV8BMjuw/exec', KEY='cogit_stats_v1', version='2.5.1-test7b';
 let identityReady=false, auth=null, db, config, session, busy=false, hooks, last=Date.now(), active=0, activity=0, status='Non testé', generation=0, chain=Promise.resolve(), gameChain=Promise.resolve();
 let resolveReady;const ready=new Promise(r=>resolveReady=r);
 const now=()=>new Date().toISOString(), enabled=()=>config?.consent===true&&!!db;
