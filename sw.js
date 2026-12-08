@@ -1,6 +1,6 @@
 const PREFIX = 'cogiku-test-';
-const CACHE_NAME = PREFIX + '2.5.1-test8b';
-const ASSETS = ["./", "./index.html", "./statistics.js?v=2.5.1-test8b", "./profiles.js?v=2.5.1-test8b", "./sync.js?v=2.5.1-test8b", "./manifest.webmanifest", "./cogiku-icon-192.png", "./cogiku-icon-512.png", "./grilles/2x3.json", "./grilles/3x3.json", "./grilles/3x4.json", "./grilles/4x4.json", "./grilles/4x5.json", "./grilles/5x5.json", "./grilles/5x6.json", "./grilles/3x2.json", "./grilles/4x3.json", "./grilles/5x4.json"];
+const CACHE_NAME = PREFIX + '2.5.1-test9a';
+const ASSETS = ["./", "./index.html", "./statistics.js?v=2.5.1-test9a", "./profiles.js?v=2.5.1-test9a", "./sync.js?v=2.5.1-test9a", "./manifest.webmanifest", "./cogiku-icon-192.png", "./cogiku-icon-512.png", "./grilles/2x3.json", "./grilles/3x3.json", "./grilles/3x4.json", "./grilles/4x4.json", "./grilles/4x5.json", "./grilles/5x5.json", "./grilles/5x6.json", "./grilles/3x2.json", "./grilles/4x3.json", "./grilles/5x4.json"];
 self.addEventListener('install', event => {
  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
