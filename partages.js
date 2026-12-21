@@ -1,0 +1,57 @@
+(()=>{'use strict';
+const SERVER='https://script.google.com/macros/s/AKfycbwcjpOyzCde3WfKxNwMUoI4pyMosM5Ifu_CoyTFBVSRconcSD_Htp3FTcbo_HGV8BMjuw/exec';
+const SYNC_TEST='https://script.google.com/macros/s/AKfycbwOto0_S2SCt5LI5edHhs0Rcs22MzpER-CMl2e2UbrYL76atJtVtlnVs8UV8wI7EYHQ/exec';
+const VERSION='2.6.3 TEST 1';
+const UUID=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
+const TOKEN=/^[0-9a-f]{64}$/;
+function auth(){
+  const storage=window.CogitProfiles.storage;
+  const cfg=JSON.parse(storage.getItem('cogiku_sync_v1')||'{}');
+  const pseudo=JSON.parse(storage.getItem('cogiku_pseudo_identity_v1')||'null');
+  if(cfg.revokedPlayer)throw Error('Appareil dissocié : réassocier cet appareil.');
+  if(cfg.player){
+    if(cfg.url!==SYNC_TEST||!UUID.test(cfg.player)||!UUID.test(cfg.device)||!TOKEN.test(cfg.token))throw Error('Identité de synchronisation TEST indisponible.');
+    return {kind:'device',player:cfg.player,device:cfg.device,token:cfg.token};
+  }
+  if(pseudo&&UUID.test(pseudo.player)&&TOKEN.test(pseudo.token))return {kind:'pseudo',player:pseudo.player,token:pseudo.token};
+  throw Error('Profil non authentifié : utilise un profil TEST associé ou disposant d’un pseudo réservé.');
+}
+async function call(action,data={}){
+  if(!navigator.onLine)throw Error('Connexion Internet nécessaire pour le diagnostic.');
+  const ident=auth(),c=new AbortController(),timer=setTimeout(()=>c.abort(),30000);
+  try{
+    const response=await fetch(SERVER,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=UTF-8'},
+      body:JSON.stringify({...data,action,auth:ident}),signal:c.signal});
+    if(!response.ok)throw Error('Serveur inaccessible ('+response.status+').');
+    let reply;try{reply=await response.json()}catch{throw Error('Réponse serveur illisible. Vérifier le déploiement Apps Script TEST.')}
+    if(!reply.success)throw Error(reply.message||'Requête refusée.');
+    if(reply.test_mode!==true||reply.sharing_version!==VERSION)throw Error('Version du serveur partage TEST incompatible.');
+    return reply;
+  }finally{clearTimeout(timer)}
+}
+// Interface commune pour les prochaines étapes. Aucun envoi de partie automatique dans TEST 1.
+window.CogitPartages=Object.freeze({
+  status:()=>call('share_status'),
+  create:data=>call('share_create',data),
+  info:share_id=>call('share_info',{share_id}),
+  join:data=>call('share_join',data),
+  finishStep:data=>call('share_finish_step',data),
+  compareStep:(share_id,step)=>call('share_compare_step',{share_id,step})
+});
+const panel=document.createElement('section'),heading=document.createElement('h3'),button=document.createElement('button'),status=document.createElement('p');
+heading.textContent='Partages — diagnostic TEST 1';
+button.type='button';button.textContent='Tester le serveur de partage';
+status.setAttribute('role','status');
+status.textContent='Vérifie la connexion et les trois onglets, sans envoyer de résultat de jeu.';
+panel.append(heading,button,status);
+document.getElementById('advanced-screen').append(panel);
+button.onclick=async()=>{
+  button.disabled=true;status.textContent='Vérification en cours…';
+  try{
+    const r=await window.CogitPartages.status();
+    if(!r.authenticated||!Array.isArray(r.tables)||r.tables.length!==3||!['Partages','Participations_partages','Resultats_partages'].every(n=>r.tables.includes(n)))throw Error('Infrastructure incomplète.');
+    status.textContent='OK — serveur TEST 1 · '+(r.identity_type==='device'?'Appareil associé':'Pseudo authentifié')+(r.pseudo?' ('+r.pseudo+')':'')+' · 3 onglets prêts.';
+  }catch(e){status.textContent='Échec : '+(e.name==='AbortError'?'délai de réponse dépassé':e.message);}
+  finally{button.disabled=false;}
+};
+})();

@@ -1,3 +1,21 @@
+## V2.6.3 TEST 1 — Socle des partages
+
+- Base : V2.6.2 TEST 8, avec bibliothèques de grilles et campagnes identiques à PROD.
+- Nouveau module partages.js, indépendant du consentement aux statistiques.
+- Fonctions avancées → Tester le serveur de partage : vérifie la connexion, l'identité authentifiée et la présence des trois onglets.
+- Aucun changement des règles du jeu, des sauvegardes, des profils ou de la synchronisation.
+- Aucun résultat réel de partage envoyé automatiquement à cette étape. Les boutons de partage/comparaison seront intégrés dans les TEST suivants.
+- Prérequis : remplacer le script de statistiques TEST par le fichier Cogiku_Statistiques_V2.6.3_TEST1.txt, exécuter initialiserPartagesV263TEST puis testerPartagesV263TEST dans l'éditeur et mettre à jour le déploiement Web existant (même URL /exec).
+- Ne jamais installer ce lot sur le dépôt PROD. Les deux endpoints, le stockage local et les caches sont ceux de TEST 8.
+- Le diagnostic nécessite une connexion et un profil associé, ou un pseudo authentifié via son identité locale. Aucun changement de pseudo ou de configuration n'est effectué.
+- Tests locaux : 21 tests métier, 16 tests d'intégration serveur avec stockage simulé, 8 tests client simulés. Validation réelle Sheets/Apps Script à effectuer sur TEST.
+
+## V2.6.2 TEST 8 — Partage de campagnes
+
+- Ajout de « Copier le message de partage » avec instructions pour le joueur utilisant déjà une application installée.
+- Conservation de « Copier le lien seul », du format des liens et du mécanisme d’importation.
+- Aucun changement des règles, sauvegardes ou de la synchronisation.
+
 ## Version 2.1.6
 
 - Bibliothèque : 1 608 grilles.
