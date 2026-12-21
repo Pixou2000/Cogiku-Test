@@ -1,3 +1,29 @@
+## V2.6.3 TEST 2 — Partage de grilles individuelles
+
+À installer exclusivement sur le site TEST après TEST 1. Le serveur Apps Script TEST 1 ne change pas.
+Cette archive est différentielle : remplacer les cinq fichiers index.html, statistics.js, sw.js,
+README.md et partages.js ; ajouter partages-grilles.js. Conserver tous les autres fichiers,
+notamment grilles/, campagnes.json, profiles.js et sync.js.
+
+- Partager une grille numérotée de la bibliothèque en cours de jeu ou après sa résolution,
+  ainsi que depuis l'historique pour les parties individuelles avec données complètes.
+- Réutiliser le même lien pour le même partage ; importer un lien dans « Grilles partagées »
+  ou l'ouvrir directement dans le navigateur.
+- Le serveur ne donne aucun résultat avant que le joueur ait lui-même résolu la grille.
+- Après résolution : pseudo, résultat, temps de jeu, erreurs, aides, temps écoulé ; bouton Actualiser.
+- Le lien est enregistré avant l'ouverture du dialogue de copie, avec l'identité authentifiée.
+- Une partie partagée reste une partie classique pour les statistiques et les records.
+  Les références de partage suivent les sauvegardes et historiques existants.
+- Internet nécessaire pour publier et importer ; une fois la grille commencée, elle peut
+  être jouée hors connexion. Le résultat est conservé dans l'historique et retransmis
+  en ligne (à la reconnexion, périodiquement ou lors de la comparaison).
+- Les campagnes partagées et notifications seront traitées dans les TEST suivants.
+- Les grilles personnalisées et les anciennes parties dont les mesures sont incomplètes
+  ne sont pas proposées au partage dans TEST 2.
+- 15 contrôles de parcours avec DOM simulé et logique métier serveur réelle réussis.
+  Syntaxe de tous les scripts vérifiée ; validation navigateur réelle et Google Sheets à réaliser
+  avec deux profils TEST. PROD, bibliothèques et synchronisation serveur inchangées.
+
 ## V2.6.3 TEST 1 — Socle des partages
 
 - Base : V2.6.2 TEST 8, avec bibliothèques de grilles et campagnes identiques à PROD.

@@ -17,7 +17,7 @@ function auth(){
   throw Error('Profil non authentifié : utilise un profil TEST associé ou disposant d’un pseudo réservé.');
 }
 async function call(action,data={}){
-  if(!navigator.onLine)throw Error('Connexion Internet nécessaire pour le diagnostic.');
+  if(!navigator.onLine)throw Error('Connexion Internet nécessaire pour les partages.');
   const ident=auth(),c=new AbortController(),timer=setTimeout(()=>c.abort(),30000);
   try{
     const response=await fetch(SERVER,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=UTF-8'},
@@ -31,6 +31,7 @@ async function call(action,data={}){
 }
 // Interface commune pour les prochaines étapes. Aucun envoi de partie automatique dans TEST 1.
 window.CogitPartages=Object.freeze({
+  playerId:()=>auth().player,
   status:()=>call('share_status'),
   create:data=>call('share_create',data),
   info:share_id=>call('share_info',{share_id}),
@@ -39,7 +40,7 @@ window.CogitPartages=Object.freeze({
   compareStep:(share_id,step)=>call('share_compare_step',{share_id,step})
 });
 const panel=document.createElement('section'),heading=document.createElement('h3'),button=document.createElement('button'),status=document.createElement('p');
-heading.textContent='Partages — diagnostic TEST 1';
+heading.textContent='Partages — diagnostic du serveur TEST 1';
 button.type='button';button.textContent='Tester le serveur de partage';
 status.setAttribute('role','status');
 status.textContent='Vérifie la connexion et les trois onglets, sans envoyer de résultat de jeu.';
