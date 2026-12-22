@@ -115,7 +115,7 @@ function work(){
   const finalGame=validRef(cur.ref)&&(cur.won||cur.lost)?adapter.games().find(g=>g.id===cur.runId):null;
   const pending=!!finalGame&&!acknowledged(finalGame);
   const token=JSON.stringify([cur.runId,cur.ref,cur.won,cur.lost,pending]);if(target.dataset.key===token&&target.children.length)return;target.dataset.key=token;target.replaceChildren();
-  const status=node('p',pending?'Résultat en attente de transmission.':'');status.className='muted';status.setAttribute('role','status');
+  const status=node('p',pending?'Résultat en attente de transmission.':'');status.className=pending?'share-pending':'muted';status.setAttribute('role','status');
   target.append(button(validRef(cur.ref)?'Lien de partage':'Partager la grille',()=>{
     const area=open('Partager la grille'),info=node('p','Préparation du lien…');area.append(info);
     (async()=>{
@@ -133,10 +133,11 @@ function work(){
   target.append(status);
 }
 function clearIncoming(id){const u=new URL(location.href);if(u.searchParams.get('partage')===id){u.searchParams.delete('partage');history.replaceState(null,'',u.pathname+u.search+u.hash)}}
-async function preview(id){
+async function preview(id,definition=null){
   const area=open('Grille partagée');area.append(node('p','Chargement…'));
   try{
-    const reply=await API.info(id),d=reply.definition;
+    const d=definition||(await API.info(id)).definition;
+    if(d?.type==='campaign'&&window.CogitCampagnesPartagees){await window.CogitCampagnesPartagees.importId(id,d);clearIncoming(id);close();return;}
     if(!d||d.type!=='grid'||d.mode!=='individual'||d.grid_ids?.length!==1||!GRID.test(d.grid_ids[0]))throw Error('Ce partage n’est pas une grille individuelle.');
     const gid=d.grid_ids[0],grid=await loadGrid(gid);
     if(negativeOf(grid)!==d.negative_enabled)throw Error('Configuration des indices incompatible.');

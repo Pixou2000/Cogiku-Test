@@ -1,3 +1,34 @@
+## V2.6.3 TEST 3 — Partage et comparaison des campagnes
+
+Archive différentielle à installer exclusivement sur le site TEST après TEST 2.
+Remplacer index.html, statistics.js, sw.js, README.md, partages-grilles.js ;
+ajouter partages-campagnes.js. Le serveur Apps Script TEST 1 reste inchangé.
+Conserver partages.js, profiles.js, sync.js, campagnes.json, grilles/ et les icônes.
+
+- Partage depuis la campagne en cours, l'historique ou le catalogue Mes campagnes.
+- Un lien enregistré par définition de campagne, réutilisable lors des rejeux.
+  L'import conserve le mode, les indices négatifs et l'ordre exact des grilles.
+  Les anciens liens de campagne restent utilisables.
+- Bouton de comparaison grisé avant la première grille résolue ; ensuite,
+  choix des grilles déjà résolues, autres étapes toujours verrouillées.
+- Chaque grille résolue génère un résultat cumulé (temps, erreurs et aides
+  incluant les relances), envoyé dans l'ordre des étapes. Temps écoulé de
+  la première tentative de cette grille à sa résolution. Les résultats
+  des grilles résolues sont conservés même après abandon de la campagne.
+- Envoi différé à la reconnexion, au focus, périodiquement ou lors de la comparaison.
+  Confirmation idempotente et mémorisée par profil, lien, campagne et étape.
+- Aucune estimation de l'ancien historique : reconstruction uniquement
+  quand les tentatives et leurs données concordent. Sinon, lien utilisable
+  mais résultats historiques incomplets signalés ; un rejeu fonctionne.
+- Les résultats d'une grille non résolue ne sont pas publiés séparément :
+  les relances sont intégrées à son bilan lors de sa résolution.
+- Message de résultat en attente rendu plus visible, y compris pour les grilles.
+- Pas de notifications ni de défi journalier à cette étape.
+- Tests locaux : 19 contrôles de parcours campagne (DOM simulé, logique serveur
+  réelle), 15 contrôles de non-régression grille, 5 contrôles des fonctions
+  du jeu. Tous les scripts sont vérifiés syntaxiquement. Validation réelle
+  dans le navigateur et Google Sheets à faire sur TEST.
+
 ## V2.6.3 TEST 2 — Partage de grilles individuelles
 
 À installer exclusivement sur le site TEST après TEST 1. Le serveur Apps Script TEST 1 ne change pas.
