@@ -214,9 +214,9 @@ function compare(c){
  async function reload(){if(busy)return;busy=true;refresh.disabled=true;try{await loadMatrix(c,target)}finally{busy=false;refresh.disabled=false}}
  reload();
 }
-function actions(c,short=false){
+function actions(c,short=false,comparisonOnly=false){
  const el=node('div');el.className='campaign-share-actions';const s=scope(c),status=statusNode();
- el.append(button(s?(short?'Lien':'Lien de partage'):(short?'Partager':'Partager la campagne'),()=>share(c)));
+ if(!comparisonOnly)el.append(button(s?(short?'Lien':'Lien de partage'):(short?'Partager':'Partager la campagne'),()=>share(c)));
  if(s){
   const done=s.runs.some(x=>x.results.length);
   el.append(done?button(short?'Comparer':'Comparer les résultats',()=>compare(c)):blocked(short?'Comparer':'Comparer les résultats',status));
@@ -242,6 +242,14 @@ async function importId(id,definition=null){
  const entry=adapter.importRef(r);
  adapter.showImported(entry);return entry;
 }
+async function openNotification(id){
+ if(!goodId(id))throw Error('Partage invalide.');
+ let d=adapter.store().catalog.find(x=>x.shareRef?.id===id&&matches(x.shareRef,x));
+ if(!d){const r=fromDefinition((await API.info(id)).definition);if(r.id!==id)throw Error('Partage incompatible.');d=adapter.importRef(r);}
+ const s=scope(d);
+ if(s&&s.runs.some(c=>c.results.length))compare(d);
+ else adapter.showDefinition(d);
+}
 function init(a){adapter=a;window.addEventListener('online',flush);window.addEventListener('focus',flush);setInterval(flush,60000);work();flush()}
-window.CogitCampagnesPartagees={validRef,matches,runMatches,validMeta,historicalMeta,enrich,payload,summaryPayload,join,flush,actions,work,importId,init,dialogOpen:()=>!!dialog?.open};
+window.CogitCampagnesPartagees={validRef,matches,runMatches,validMeta,historicalMeta,enrich,payload,summaryPayload,join,flush,actions,work,importId,openNotification,init,dialogOpen:()=>!!dialog?.open};
 })();

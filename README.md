@@ -1,3 +1,36 @@
+## V2.6.3 TEST 4 — Notifications et menu Campagne
+
+Installer exclusivement sur TEST, après TEST 3.2.
+1. Remplacer le code serveur statistiques TEST par le fichier TEST 4.
+   Exécuter initialiserPartagesV263TEST pour ajouter l'onglet Lectures_partages
+   (les quatre onglets de partage existants et les statistiques sont conservés).
+   Exécuter testerPartagesV263TEST : 28 contrôles, données fictives retirées.
+   Mettre à jour le déploiement Web existant, même URL.
+2. Remplacer les huit fichiers de cette archive dans GitHub TEST.
+   Conserver profiles.js, sync.js, campagnes.json, grilles/ et les icônes.
+   La PROD ne change pas.
+
+- Accueil : notification discrète si un destinataire a envoyé un résultat
+  sur une grille ou une campagne que le joueur a partagée.
+- Les activités sont regroupées par destinataire et par partage. La lecture
+  est mémorisée sur le serveur et une nouvelle activité réactive la notification.
+- Aucun temps, erreur, aide, numéro d'étape ni résultat adverse n'est révélé
+  avant que le joueur ait lui-même résolu la grille correspondante.
+- « Voir » ouvre la comparaison autorisée ou la référence de la campagne/grille.
+  Les notifications sont récupérées sans bloquer l'accueil, à son ouverture,
+  au retour dans l'application ou après reconnexion, puis environ chaque minute
+  lorsque l'accueil est visible. Pas de notification système.
+- Les résultats d'anciens partages peuvent apparaître non lus au premier accès.
+- Menu Campagne : rubriques indépendamment repliables avec compteurs.
+  « Campagnes partagées » réunit campagnes envoyées et reçues, avec numéro,
+  mode, progression connue et accès direct à la comparaison, sans afficher
+  le lien ni imposer de rejouer. Les autres rubriques gardent les actions
+  permettant de jouer, reprendre et partager.
+- Vérification locale : 43 tests serveur, 17 d'intégration simulée, 12 client,
+  32 de parcours campagne, 15 de parcours grille, 5 des fonctions de jeu,
+  11 des notifications et 5 du menu, soit 140 contrôles. Les contrôles
+  d'Apps Script réel et les essais sur appareils restent à effectuer.
+
 ## V2.6.3 TEST 3.2 — Comparaison groupée des campagnes
 
 Installer exclusivement sur TEST, après TEST 3.1.

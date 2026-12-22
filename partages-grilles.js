@@ -168,6 +168,12 @@ function menu(){
     row.append(button('Ouvrir',()=>preview(id)),e.win?button('Comparer',()=>compare(e.win)):blocked('Comparer',status));area.append(row);
   }
 }
+async function openNotification(id){
+ if(!goodId(id))throw Error('Partage invalide.');
+ const win=adapter.games().find(g=>g.gridShare?.id===id&&validRef(g.gridShare)&&eligible(g)&&isWin(g));
+ if(win)return compare(win);
+ return preview(id);
+}
 function init(a){adapter=a;document.getElementById('home-grid-shares').onclick=menu;window.addEventListener('online',flush);window.addEventListener('focus',flush);setInterval(flush,60000);work();flush();}
-window.CogitGrillesPartagees={validRef,eligible,makeRef,payload,parseLink,link,negativeOf,historicButtons,work,init,flush,preview,onResult:g=>{if(validRef(g.gridShare))flush()},dialogOpen:()=>!!dialog?.open};
+window.CogitGrillesPartagees={validRef,eligible,makeRef,payload,parseLink,link,negativeOf,historicButtons,work,init,flush,preview,openNotification,onResult:g=>{if(validRef(g.gridShare))flush()},dialogOpen:()=>!!dialog?.open};
 })();
