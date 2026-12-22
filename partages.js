@@ -39,10 +39,11 @@ window.CogitPartages=Object.freeze({
   finishStep:data=>call('share_finish_step',data),
   compareStep:(share_id,step)=>call('share_compare_step',{share_id,step}),
   finishCampaign:data=>call('share_finish_campaign',data),
-  compareCampaign:share_id=>call('share_compare_campaign',{share_id})
+  compareCampaign:share_id=>call('share_compare_campaign',{share_id}),
+  compareMatrix:(share_id,steps,include_summary)=>call('share_compare_campaign_matrix',{share_id,steps,include_summary})
 });
 const panel=document.createElement('section'),heading=document.createElement('h3'),button=document.createElement('button'),status=document.createElement('p');
-heading.textContent='Partages — diagnostic du serveur TEST 3.1';
+heading.textContent='Partages — diagnostic du serveur TEST 3.2';
 button.type='button';button.textContent='Tester le serveur de partage';
 status.setAttribute('role','status');
 status.textContent='Vérifie la connexion et les quatre onglets, sans envoyer de résultat de jeu.';
@@ -52,8 +53,8 @@ button.onclick=async()=>{
   button.disabled=true;status.textContent='Vérification en cours…';
   try{
     const r=await window.CogitPartages.status();
-    if(!r.authenticated||!Array.isArray(r.tables)||r.tables.length!==3||!['Partages','Participations_partages','Resultats_partages'].every(n=>r.tables.includes(n))||r.summary_table!=='Bilans_campagnes_partagees')throw Error('Infrastructure incomplète.');
-    status.textContent='OK — serveur TEST 3.1 · '+(r.identity_type==='device'?'Appareil associé':'Pseudo authentifié')+(r.pseudo?' ('+r.pseudo+')':'')+' · 4 onglets prêts.';
+    if(!r.authenticated||!Array.isArray(r.tables)||r.tables.length!==3||!['Partages','Participations_partages','Resultats_partages'].every(n=>r.tables.includes(n))||r.summary_table!=='Bilans_campagnes_partagees'||r.campaign_matrix!==true)throw Error('Infrastructure incomplète.');
+    status.textContent='OK — serveur TEST 3.2 · '+(r.identity_type==='device'?'Appareil associé':'Pseudo authentifié')+(r.pseudo?' ('+r.pseudo+')':'')+' · 4 onglets prêts.';
   }catch(e){status.textContent='Échec : '+(e.name==='AbortError'?'délai de réponse dépassé':e.message);}
   finally{button.disabled=false;}
 };

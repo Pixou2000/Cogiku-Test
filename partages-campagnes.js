@@ -137,74 +137,89 @@ function scope(c){const store=adapter.store(),d=definition(c,store);if(!d||!matc
 const clock=ms=>{if(!number(ms))return '—';const s=Math.floor(ms/1000);return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(x=>String(x).padStart(2,'0')).join(':')};
 const completeThrough=(c,ref,i)=>c.results.length>i&&c.results.slice(0,i+1).every((r,j)=>!!payload(c,r,j,ref));
 function canCompare(s,i){return s.runs.some(c=>completeThrough(c,s.ref,i))}
-async function showStep(s,i,target){
+function canSummary(s){return s.runs.some(c=>!!summaryPayload(c,s.ref))}
+const shortClock=ms=>{if(!number(ms))return '—';const sec=Math.floor(ms/1000);return sec>=3600?clock(ms):Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')};
+// Each column is one actual campaign run: never combine steps from different replays.
+function matrixColumns(reply,own){
+ const map=new Map(),key=r=>r.player_id+':'+r.run_id;
+ function obtain(r){const k=key(r);if(!map.has(k))map.set(k,{player:r.player_id,run:r.run_id,pseudo:r.pseudo||(r.player_id===own?'Moi':'Joueur'),first:r.finished_at,steps:new Map(),summary:null});const c=map.get(k);if(r.finished_at<c.first)c.first=r.finished_at;return c;}
+ for(const r of reply.summaries||[])obtain(r).summary=r;
+ for(const r of reply.results||[]){
+  const c=obtain(r),prev=c.steps.get(r.step),gameId=c.summary?.game_ids?.[r.step-1];
+  if(gameId){if(r.game_id===gameId)c.steps.set(r.step,r);}
+  else if(!prev||r.finished_at<prev.finished_at)c.steps.set(r.step,r);
+ }
+ const cols=[...map.values()].sort((a,b)=>a.first.localeCompare(b.first)||a.run.localeCompare(b.run));
+ const totals=new Map(),seq=new Map();for(const c of cols)totals.set(c.player,(totals.get(c.player)||0)+1);
+ for(const c of cols){const n=(seq.get(c.player)||0)+1;seq.set(c.player,n);c.label=c.pseudo+(totals.get(c.player)>1?' · '+n:'');}
+ return cols;
+}
+function matrixTable(title,left,cols,rows,own){
+ const section=node('section');section.className='campaign-matrix-section';section.append(node('h3',title));
+ const wrap=node('div');wrap.className='campaign-matrix-scroll';const table=node('table');table.className='campaign-matrix-table';
+ const head=node('thead'),hr=node('tr'),corner=node('th',left);corner.setAttribute('scope','col');hr.append(corner);
+ for(const c of cols){const th=node('th',c.label);th.setAttribute('scope','col');if(c.player===own)th.className='my-share-column';hr.append(th);}
+ head.append(hr);table.append(head);const tbody=node('tbody');
+ for(const r of rows){
+  const tr=node('tr');if(r.locked)tr.className='share-locked-row';else if(r.total)tr.className='share-total-row';
+  const label=node('th',r.label);label.setAttribute('scope','row');if(r.locked)label.title='Disponible quand la grille sera terminée.';tr.append(label);
+  for(const c of cols){const td=node('td',r.locked?'—':r.value(c));if(c.player===own)td.className='my-share-column';tr.append(td);}
+  tbody.append(tr);
+ }
+ table.append(tbody);wrap.append(table);section.append(wrap);return section;
+}
+function renderMatrix(cur,reply,target){
+ const own=API.playerId(),cols=matrixColumns(reply,own),allowed=new Set(reply.available_steps||[]),summary=reply.summary_available===true;
+ target.replaceChildren();
+ if(!cols.length){target.append(node('p','Disponible quand la grille sera terminée.'));return;}
+ if(summary){
+  const line=(label,k,fmt=String)=>({label,value:c=>c.summary?fmt(c.summary[k]):'—'});
+  target.append(matrixTable('Bilan campagne','Bilan',cols,[line('Relances','restarts'),line('Erreurs','errors'),line('Aides','aids'),line('Temps de jeu total','play_time_ms',shortClock),line('Temps écoulé total','wall_time_ms',shortClock)],own));
+ }else if(cur.runs.some(c=>isComplete(c,cur.ref)))target.append(node('p','Bilan global indisponible : données historiques insuffisantes ou non transmises.'));
+ const grids=(k,fmt,total=false)=>{
+  const rows=cur.ref.ids.map((id,i)=>({label:'G'+(i+1)+' · '+window.CDLGridName(id),locked:!allowed.has(i+1),value:c=>c.steps.has(i+1)?fmt(c.steps.get(i+1)[k]):'—'}));
+  if(total&&summary)rows.push({label:'Total',total:true,value:c=>c.summary?fmt(c.summary[k]):'—'});
+  return rows;
+ };
+ target.append(matrixTable('Temps de jeu','Grille',cols,grids('play_time_ms',shortClock,true),own),
+  matrixTable('Erreurs','Grille',cols,grids('errors',String,true),own),
+  matrixTable('Aides','Grille',cols,grids('aids',String,true),own));
+ const details=node('details');details.className='campaign-matrix-extra';details.append(node('summary','Temps écoulé par grille'),matrixTable('Temps écoulé','Grille',cols,grids('wall_time_ms',shortClock),own));target.append(details);
+ if(allowed.size<cur.ref.ids.length)target.append(node('p','Les résultats des grilles non résolues restent masqués.'));
+ if(!cols.some(c=>c.player!==own))target.append(node('p','Aucun autre résultat pour le moment.'));
+}
+async function loadMatrix(c,target){
  target.replaceChildren(node('p','Chargement des résultats…'));
  try{
-  const cur=scope(s.c);if(!cur||!canCompare(cur,i))throw Error('Disponible quand la grille sera terminée.');
-  const selected=cur.runs.find(c=>completeThrough(c,cur.ref,i));
-  await submitRun(selected,cur.ref,i+1);
-  const reply=await API.compareStep(cur.ref.id,i+1);
-  if(!reply.available){target.replaceChildren(node('p','Disponible quand la grille sera terminée.'));return}
-  const own=API.playerId(),rows=reply.results||[],wrap=node('div');wrap.className='grid-share-table';
-  const table=node('table'),head=node('thead'),hr=node('tr');
-  for(const label of ['Joueur','Résultat','Temps de jeu','Erreurs','Aides','Temps écoulé'])hr.append(node('th',label));
-  head.append(hr);table.append(head);const tbody=node('tbody');
-  for(const r of rows.slice().sort((a,b)=>a.finished_at.localeCompare(b.finished_at))){
-   const tr=node('tr');if(r.player_id===own)tr.className='my-share-result';
-   for(const v of [r.pseudo||(r.player_id===own?'Moi':'Joueur'),({won:'Gagné',lost:'Perdu',abandoned:'Abandonné'}[r.status]||r.status),clock(r.play_time_ms),String(r.errors),String(r.aids),clock(r.wall_time_ms)])tr.append(node('td',v));tbody.append(tr);
+  const cur=scope(c);if(!cur)throw Error('Partage indisponible.');
+  const steps=cur.ref.ids.map((_,i)=>i+1).filter(i=>canCompare(cur,i-1));
+  if(!steps.length){target.replaceChildren(node('p','Disponible quand la grille sera terminée.'));return;}
+  for(const run of cur.runs){
+   const last=steps.filter(i=>completeThrough(run,cur.ref,i-1)).at(-1);
+   if(last)await submitRun(run,cur.ref,last);
+   if(summaryPayload(run,cur.ref))await submitSummary(run,cur.ref);
   }
-  table.append(tbody);wrap.append(table);target.replaceChildren(node('h3','Grille '+(i+1)+' · '+window.CDLGridName(cur.ref.ids[i])),wrap);
-  if(!rows.some(r=>r.player_id!==own))target.append(node('p','Aucun autre résultat pour le moment.'));
-  const status=statusNode();target.append(busyButton('Actualiser',()=>showStep(s,i,target),status),status);
- }catch(e){target.replaceChildren(node('p','Comparaison indisponible : '+e.message));const status=statusNode();target.append(busyButton('Réessayer',()=>showStep(s,i,target),status),status)}
+  // One comparison request for all visible metrics, once pending local uploads are confirmed.
+  const reply=await API.compareMatrix(cur.ref.id,steps,canSummary(cur));
+  if(!Array.isArray(reply.available_steps)||!Array.isArray(reply.results)||!Array.isArray(reply.summaries))throw Error('Réponse de comparaison incomplète.');
+  renderMatrix(cur,reply,target);
+ }catch(e){target.replaceChildren(node('p','Comparaison indisponible : '+e.message))}
 }
-function canSummary(s){return s.runs.some(c=>!!summaryPayload(c,s.ref))}
-async function showSummary(s,target){
- target.replaceChildren(node('p','Chargement du bilan…'));
- try{
-  const cur=scope(s.c);if(!cur||!canSummary(cur))throw Error('Disponible quand la campagne sera terminée.');
-  const completed=cur.runs.filter(c=>summaryPayload(c,cur.ref));
-  for(const run of completed)await submitSummary(run,cur.ref);
-  const reply=await API.compareCampaign(cur.ref.id);
-  if(!reply.available){target.replaceChildren(node('p','Disponible quand la campagne sera terminée.'));return}
-  const own=API.playerId(),rows=reply.results||[],wrap=node('div');wrap.className='grid-share-table';
-  const table=node('table'),head=node('thead'),hr=node('tr');
-  for(const label of ['Joueur','Relances','Erreurs','Aides','Temps de jeu total','Temps écoulé total'])hr.append(node('th',label));
-  head.append(hr);table.append(head);const tbody=node('tbody');
-  for(const r of rows.slice().sort((a,b)=>a.finished_at.localeCompare(b.finished_at))){
-   const tr=node('tr');if(r.player_id===own)tr.className='my-share-result';
-   for(const v of [r.pseudo||(r.player_id===own?'Moi':'Joueur'),String(r.restarts),String(r.errors),String(r.aids),clock(r.play_time_ms),clock(r.wall_time_ms)])tr.append(node('td',v));tbody.append(tr);
-  }
-  table.append(tbody);wrap.append(table);target.replaceChildren(node('h3','Bilan campagne'),wrap);
-  if(!rows.some(r=>r.player_id!==own))target.append(node('p','Aucun autre bilan de campagne pour le moment.'));
-  const status=statusNode();target.append(busyButton('Actualiser',()=>showSummary(s,target),status),status);
- }catch(e){target.replaceChildren(node('p','Bilan indisponible : '+e.message));const status=statusNode();target.append(busyButton('Réessayer',()=>showSummary(s,target),status),status)}
-}
-function compare(c,initial=null){
+function compare(c){
  const s=scope(c);if(!s)return;
- s.c=c;const area=open('Résultats de la campagne '+s.ref.name),controls=node('div'),target=node('div'),status=statusNode();controls.className='campaign-share-steps';
- const buttons=[];
- const choose=i=>{buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));const slot=node('div');target.replaceChildren(slot);status.textContent='';if(i===s.ref.ids.length)showSummary(s,slot);else showStep(s,i,slot)};
- s.ref.ids.forEach((id,i)=>{
-  const title='Grille '+(i+1)+' · '+window.CDLGridName(id);
-  const done=s.runs.some(c=>c.results.length>i);
-  const b=canCompare(s,i)?button(title,()=>choose(i)):done?button(title,()=>status.textContent='Données historiques insuffisantes pour comparer cette grille.'):blocked(title,status);
-  buttons.push(b);controls.append(b);
- });
- const summaryIndex=s.ref.ids.length;
- const full=s.runs.some(c=>isComplete(c,s.ref));
- const summaryButton=canSummary(s)?button('Bilan campagne',()=>choose(summaryIndex)):blocked('Bilan campagne',status,full?'Données historiques insuffisantes pour le bilan.':'Disponible quand la campagne sera terminée.');
- buttons.push(summaryButton);controls.append(summaryButton);
- area.append(controls,status,target);
- const latest=s.ref.ids.reduce((n,_,i)=>canCompare(s,i)?i:n,-1);
- if(canSummary(s))choose(summaryIndex);else if(initial!==null&&canCompare(s,initial))choose(initial);else if(latest>=0)choose(latest);else status.textContent='Disponible quand la grille sera terminée.';
+ const area=open('Résultats de la campagne '+s.ref.name);dialog.className+=' campaign-matrix-dialog';
+ const target=node('div'),refresh=button('Actualiser',()=>reload());
+ const toolbar=node('div');toolbar.className='campaign-matrix-toolbar';toolbar.append(refresh);area.append(toolbar,target);
+ let busy=false;
+ async function reload(){if(busy)return;busy=true;refresh.disabled=true;try{await loadMatrix(c,target)}finally{busy=false;refresh.disabled=false}}
+ reload();
 }
 function actions(c,short=false){
  const el=node('div');el.className='campaign-share-actions';const s=scope(c),status=statusNode();
  el.append(button(s?(short?'Lien':'Lien de partage'):(short?'Partager':'Partager la campagne'),()=>share(c)));
  if(s){
   const done=s.runs.some(x=>x.results.length);
-  el.append(done?button(short?'Comparer':'Comparer les résultats',()=>compare(c,c.definitionId?c.index:null)):blocked(short?'Comparer':'Comparer les résultats',status));
+  el.append(done?button(short?'Comparer':'Comparer les résultats',()=>compare(c)):blocked(short?'Comparer':'Comparer les résultats',status));
   if(s.runs.some(x=>pending(x,s.ref))){status.textContent=s.runs.some(x=>missingData(x,s.ref))?'Certaines données historiques sont insuffisantes.':'Résultat en attente de transmission.';status.className='share-pending'}
  }
  el.append(status);return el;

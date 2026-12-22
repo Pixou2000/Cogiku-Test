@@ -1,3 +1,33 @@
+## V2.6.3 TEST 3.2 — Comparaison groupée des campagnes
+
+Installer exclusivement sur TEST, après TEST 3.1.
+1. Remplacer le code serveur statistiques TEST par le fichier TEST 3.2.
+   Aucun nouvel onglet, aucune migration de données : les quatre onglets TEST 3.1
+   restent inchangés. Exécuter testerPartagesV263TEST (20 contrôles, données
+   fictives retirées), puis mettre à jour le déploiement Web existant, même URL.
+2. Remplacer les 6 fichiers de l'archive dans GitHub TEST.
+   Conserver partages-grilles.js, profiles.js, sync.js, campagnes.json, grilles/.
+   La PROD ne change pas.
+
+- Suppression des onglets de comparaison : une colonne par joueur/participation,
+  grilles en lignes, trois tableaux (temps de jeu, erreurs, aides).
+- Bilan de campagne global en haut après la fin ; totaux exacts en bas
+  des trois tableaux. Le temps écoulé par grille reste accessible sous « Temps
+  écoulé par grille », sans mélanger ce temps avec les pauses entre grilles.
+- Les grilles non résolues sont grisées et leurs résultats restent masqués.
+  Une campagne non terminée n'affiche pas de bilan global ni de totaux.
+- La colonne du joueur courant est surlignée, les rejeux restent séparés.
+  Défilement horizontal uniquement si nécessaire, libellé de grille fixe.
+- Un seul bouton Actualiser et un seul appel de lecture des comparaisons
+  au serveur quand les résultats locaux sont tous confirmés.
+- Conservation du serveur TEST 3.1 et de ses anciennes actions ; ajout d'une
+  action de lecture groupée authentifiée qui contrôle chaque grille côté serveur.
+- Les anciennes campagnes partagées (dont M-0032) sont immédiatement consultables
+  dans les nouveaux tableaux après actualisation, sans rejouer.
+- Contrôles locaux : 37 métier serveur, 16 intégration serveur simulée,
+  11 API client, 29 parcours campagne, 15 parcours grille, 5 hooks de jeu.
+  Validation réelle et ergonomie iPhone à vérifier sur TEST.
+
 ## V2.6.3 TEST 3.1 — Bilan de campagne partagée
 
 Installer exclusivement sur TEST, après TEST 3.
