@@ -129,7 +129,7 @@ async function share(c){
    if(!run.results.length)continue;
    try{await submitRun(run,r);if(isComplete(run,r))await submitSummary(run,r)}catch(e){warning='Lien disponible. Certains résultats restent non transmis : '+e.message;break}
   }
-  work();
+  work();adapter.refresh?.();
   if(area.isConnected)showLink(r,warning);
  }catch(e){status.textContent='Partage indisponible : '+e.message;area.append(button('Réessayer',()=>share(c)))}
 }
