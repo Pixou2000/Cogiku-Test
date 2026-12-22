@@ -69,7 +69,7 @@ function linkDialog(ref){
   const area=open('Partager la grille'),input=node('input');input.type='text';input.readOnly=true;input.value=link(ref.id);input.setAttribute('aria-label','Lien de partage');
   const status=node('p','');status.setAttribute('role','status');
   const copy=async (text)=>{try{await navigator.clipboard.writeText(text);status.textContent='Copié.'}catch{input.focus();input.select();status.textContent='Lien sélectionné : utilise Copier.'}};
-  area.append(input,button('Copier le lien',()=>copy(input.value)),button('Copier le message',()=>copy('Cogiku — grille partagée\n\n'+input.value+'\n\nSi tu utilises déjà Cogiku installé, copie le lien puis ouvre « Grilles partagées » et importe-le.')),status);
+  area.append(input,button('Copier le lien',()=>copy(input.value)),button('Copier le lien avec instructions',()=>copy('Cogiku — grille partagée\n\n'+input.value+'\n\nSi tu utilises déjà Cogiku installé, copie le lien puis ouvre « Grilles partagées » et importe-le.')),status);
 }
 const fmt=ms=>{if(!Number.isFinite(ms))return '—';const s=Math.floor(ms/1000);return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(x=>String(x).padStart(2,'0')).join(':')};
 async function compare(g,area=null){
@@ -134,11 +134,12 @@ function work(){
 }
 function clearIncoming(id){const u=new URL(location.href);if(u.searchParams.get('partage')===id){u.searchParams.delete('partage');history.replaceState(null,'',u.pathname+u.search+u.hash)}}
 async function preview(id,definition=null){
-  const area=open('Grille partagée');area.append(node('p','Chargement…'));
+  const area=open('Partage Cogiku');area.append(node('p','Chargement…'));
   try{
     const d=definition||(await API.info(id)).definition;
-    if(d?.type==='campaign'&&window.CogitCampagnesPartagees){await window.CogitCampagnesPartagees.importId(id,d);clearIncoming(id);close();return;}
+    if(d?.type==='campaign'&&window.CogitCampagnesPartagees){if(!area.isConnected)return;if(dialog?.firstElementChild)dialog.firstElementChild.textContent='Campagne partagée';area.replaceChildren(node('p',d.name||'Campagne'));await window.CogitCampagnesPartagees.importId(id,d);clearIncoming(id);close();return;}
     if(!d||d.type!=='grid'||d.mode!=='individual'||d.grid_ids?.length!==1||!GRID.test(d.grid_ids[0]))throw Error('Ce partage n’est pas une grille individuelle.');
+    if(dialog?.firstElementChild)dialog.firstElementChild.textContent='Grille partagée';
     const gid=d.grid_ids[0],grid=await loadGrid(gid);
     if(negativeOf(grid)!==d.negative_enabled)throw Error('Configuration des indices incompatible.');
     const saved=adapter.saves().find(s=>s.data.gridShare?.id===id&&s.data.libraryGridId===gid);

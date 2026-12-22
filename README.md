@@ -1,3 +1,32 @@
+## V2.6.3 TEST 3.1 — Bilan de campagne partagée
+
+Installer exclusivement sur TEST, après TEST 3.
+1. Remplacer le script Apps Script statistiques TEST par le fichier TEST 3.1.
+   Exécuter initialiserPartagesV263TEST (crée uniquement Bilans_campagnes_partagees
+   si les trois anciens onglets existent), puis testerPartagesV263TEST
+   (16 contrôles, données fictives retirées). Mettre à jour le déploiement Web
+   existant, conserver la même URL /exec.
+2. Remplacer les 7 fichiers de l'archive dans le site GitHub TEST.
+   Ne pas changer les bibliothèques, la synchronisation, les profils ou PROD.
+
+- Onglet Bilan campagne grisé avant la fin, puis affiché par défaut.
+- Comparaison : joueur, relances, erreurs, aides, temps de jeu total
+  et temps écoulé de la campagne, pauses entre grilles incluses.
+- Le serveur calcule erreurs, aides et temps de jeu depuis les grilles
+  de la même participation. Relances et dates exactes proviennent du bilan local.
+- Les campagnes TEST 3 terminées peuvent transmettre leur bilan automatiquement
+  à la mise à jour, sans rejouer ni modifier les résultats déjà transmis.
+  En cas d'historique incomplet, aucune valeur estimée n'est envoyée.
+- Transmission hors connexion, sans doublon : confirmation distincte du bilan.
+- Uniquement des bilans complets ; aucun résultat publié pour une campagne
+  inachevée dans cet onglet. Protection vérifiée côté serveur et côté interface.
+- Clarification des boutons Copier le lien / Copier le lien avec instructions ;
+  titre de chargement adapté à une campagne.
+- Les délais de chargement et d'inscription restent à optimiser avant PROD.
+- Tests locaux : 31 métier serveur, 16 intégration serveur simulée,
+  10 API client, 24 parcours campagne, 15 parcours grille, 5 hooks de jeu.
+  Validation réelle Apps Script et navigateurs à faire sur TEST.
+
 ## V2.6.3 TEST 3 — Partage et comparaison des campagnes
 
 Archive différentielle à installer exclusivement sur le site TEST après TEST 2.

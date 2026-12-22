@@ -37,21 +37,23 @@ window.CogitPartages=Object.freeze({
   info:share_id=>call('share_info',{share_id}),
   join:data=>call('share_join',data),
   finishStep:data=>call('share_finish_step',data),
-  compareStep:(share_id,step)=>call('share_compare_step',{share_id,step})
+  compareStep:(share_id,step)=>call('share_compare_step',{share_id,step}),
+  finishCampaign:data=>call('share_finish_campaign',data),
+  compareCampaign:share_id=>call('share_compare_campaign',{share_id})
 });
 const panel=document.createElement('section'),heading=document.createElement('h3'),button=document.createElement('button'),status=document.createElement('p');
-heading.textContent='Partages — diagnostic du serveur TEST 1';
+heading.textContent='Partages — diagnostic du serveur TEST 3.1';
 button.type='button';button.textContent='Tester le serveur de partage';
 status.setAttribute('role','status');
-status.textContent='Vérifie la connexion et les trois onglets, sans envoyer de résultat de jeu.';
+status.textContent='Vérifie la connexion et les quatre onglets, sans envoyer de résultat de jeu.';
 panel.append(heading,button,status);
 document.getElementById('advanced-screen').append(panel);
 button.onclick=async()=>{
   button.disabled=true;status.textContent='Vérification en cours…';
   try{
     const r=await window.CogitPartages.status();
-    if(!r.authenticated||!Array.isArray(r.tables)||r.tables.length!==3||!['Partages','Participations_partages','Resultats_partages'].every(n=>r.tables.includes(n)))throw Error('Infrastructure incomplète.');
-    status.textContent='OK — serveur TEST 1 · '+(r.identity_type==='device'?'Appareil associé':'Pseudo authentifié')+(r.pseudo?' ('+r.pseudo+')':'')+' · 3 onglets prêts.';
+    if(!r.authenticated||!Array.isArray(r.tables)||r.tables.length!==3||!['Partages','Participations_partages','Resultats_partages'].every(n=>r.tables.includes(n))||r.summary_table!=='Bilans_campagnes_partagees')throw Error('Infrastructure incomplète.');
+    status.textContent='OK — serveur TEST 3.1 · '+(r.identity_type==='device'?'Appareil associé':'Pseudo authentifié')+(r.pseudo?' ('+r.pseudo+')':'')+' · 4 onglets prêts.';
   }catch(e){status.textContent='Échec : '+(e.name==='AbortError'?'délai de réponse dépassé':e.message);}
   finally{button.disabled=false;}
 };

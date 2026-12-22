@@ -66,7 +66,23 @@ async function submitRun(c,ref,limit=c.results.length){
   await once(key(ref,c.id,i+1),async()=>{if(hasAck(ref,c.id,i+1))return;await API.finishStep(p);mark(ref,c.id,i+1)});
  }
 }
-function pending(c,ref){return !!c?.results?.some((r,i)=>!hasAck(ref,c.id,i+1))}
+function isComplete(c,ref){return runMatches(ref,c)&&number(c.end)&&c.end>0&&c.results.length===ref.ids.length}
+function summaryPayload(c,ref){
+ if(!isComplete(c,ref)||!number(c.start)||c.start>c.end)return null;
+ const steps=c.results.map((r,i)=>payload(c,r,i,ref));
+ if(steps.some(p=>!p)||c.results.some(r=>!number(r.attempts)||r.attempts<1)||steps.some(p=>Date.parse(p.finished_at)<c.start||Date.parse(p.finished_at)>c.end))return null;
+ const play=steps.reduce((n,p)=>n+p.play_time_ms,0),restarts=c.results.reduce((n,r)=>n+r.attempts-1,0);
+ if(!number(play)||!number(restarts)||c.end-c.start<play)return null;
+ return {share_id:ref.id,run_id:c.id,game_ids:steps.map(p=>p.game_id),restarts,started_at:iso(c.start),finished_at:iso(c.end)};
+}
+async function submitSummary(c,ref){
+ if(hasAck(ref,c.id,'summary'))return;
+ const data=summaryPayload(c,ref);if(!data)throw Error('Données historiques insuffisantes pour le bilan de campagne.');
+ await submitRun(c,ref);
+ await once(key(ref,c.id,'summary'),async()=>{if(hasAck(ref,c.id,'summary'))return;await API.finishCampaign(data);mark(ref,c.id,'summary')});
+}
+function pending(c,ref){return !!c?.results?.some((r,i)=>!hasAck(ref,c.id,i+1))||(isComplete(c,ref)&&!hasAck(ref,c.id,'summary'))}
+function missingData(c,ref){return c.results.some((r,i)=>!payload(c,r,i,ref))||(isComplete(c,ref)&&!summaryPayload(c,ref))}
 function flush(){
  if(!adapter||!navigator.onLine)return Promise.resolve();
  if(flushing)return flushing;
@@ -77,7 +93,7 @@ function flush(){
    for(const c of runsFor(d,store)){
     if(!pending(c,ref))continue;
     if(!budget--)return;
-    try{await submitRun(c,ref)}catch(e){console.warn('Résultat de campagne en attente',e.message)}
+    try{await submitRun(c,ref);if(isComplete(c,ref))await submitSummary(c,ref)}catch(e){console.warn('Résultat de campagne en attente',e.message)}
    }
   }
  })().finally(()=>{flushing=null;work()});
@@ -87,14 +103,14 @@ const node=(tag,t)=>{const n=document.createElement(tag);if(t!==undefined)n.text
 const button=(t,fn)=>{const b=node('button',t);b.type='button';b.onclick=fn;return b};
 function statusNode(){const n=node('p','');n.setAttribute('role','status');return n}
 function busyButton(t,fn,status){const b=button(t,async()=>{b.disabled=true;status.textContent='Chargement…';try{await fn();if(status.textContent==='Chargement…')status.textContent=''}catch(e){status.textContent=e.message||String(e)}finally{b.disabled=false}});return b}
-function blocked(t,status){const b=button(t,()=>status.textContent='Disponible quand la grille sera terminée.');b.className='share-disabled';b.setAttribute('aria-disabled','true');return b}
+function blocked(t,status,message='Disponible quand la grille sera terminée.'){const b=button(t,()=>status.textContent=message);b.className='share-disabled';b.setAttribute('aria-disabled','true');return b}
 function close(){if(dialog?.open)dialog.close()}
 function open(t){close();const d=node('dialog');dialog=d;d.className='grid-share-dialog';d.append(node('h2',t));const area=node('div');d.append(area,button('Fermer',()=>d.close()));d.addEventListener('close',()=>{d.remove();if(dialog===d)dialog=null;adapter.timer()});document.body.append(d);d.showModal();adapter.timer();return area}
 const link=r=>window.CogitGrillesPartagees.link(r.id);
 function showLink(r,warning=''){
  const area=open('Partager la campagne'),input=node('input');input.type='text';input.readOnly=true;input.value=link(r);input.setAttribute('aria-label','Lien de partage');
  const status=statusNode();const copy=async value=>{try{await navigator.clipboard.writeText(value);status.textContent='Copié.'}catch{input.focus();input.select();status.textContent='Lien sélectionné : utilise Copier.'}};
- area.append(node('p',r.name+' · '+r.ids.length+' grilles · '+(r.mode==='normal'?'Normal':'Expert')),input,button('Copier le lien',()=>copy(input.value)),button('Copier le message',()=>copy(adapter.message(input.value,r.name))),status);
+ area.append(node('p',r.name+' · '+r.ids.length+' grilles · '+(r.mode==='normal'?'Normal':'Expert')),input,button('Copier le lien',()=>copy(input.value)),button('Copier le lien avec instructions',()=>copy(adapter.message(input.value,r.name))),status);
  if(warning){const w=node('p',warning);w.className='share-pending';area.append(w)}
 }
 async function share(c){
@@ -111,7 +127,7 @@ async function share(c){
   let warning='';
   for(const run of runsFor(d)){
    if(!run.results.length)continue;
-   try{await submitRun(run,r)}catch(e){warning='Lien disponible. Certains résultats restent non transmis : '+e.message;break}
+   try{await submitRun(run,r);if(isComplete(run,r))await submitSummary(run,r)}catch(e){warning='Lien disponible. Certains résultats restent non transmis : '+e.message;break}
   }
   work();
   if(area.isConnected)showLink(r,warning);
@@ -142,20 +158,46 @@ async function showStep(s,i,target){
   const status=statusNode();target.append(busyButton('Actualiser',()=>showStep(s,i,target),status),status);
  }catch(e){target.replaceChildren(node('p','Comparaison indisponible : '+e.message));const status=statusNode();target.append(busyButton('Réessayer',()=>showStep(s,i,target),status),status)}
 }
+function canSummary(s){return s.runs.some(c=>!!summaryPayload(c,s.ref))}
+async function showSummary(s,target){
+ target.replaceChildren(node('p','Chargement du bilan…'));
+ try{
+  const cur=scope(s.c);if(!cur||!canSummary(cur))throw Error('Disponible quand la campagne sera terminée.');
+  const completed=cur.runs.filter(c=>summaryPayload(c,cur.ref));
+  for(const run of completed)await submitSummary(run,cur.ref);
+  const reply=await API.compareCampaign(cur.ref.id);
+  if(!reply.available){target.replaceChildren(node('p','Disponible quand la campagne sera terminée.'));return}
+  const own=API.playerId(),rows=reply.results||[],wrap=node('div');wrap.className='grid-share-table';
+  const table=node('table'),head=node('thead'),hr=node('tr');
+  for(const label of ['Joueur','Relances','Erreurs','Aides','Temps de jeu total','Temps écoulé total'])hr.append(node('th',label));
+  head.append(hr);table.append(head);const tbody=node('tbody');
+  for(const r of rows.slice().sort((a,b)=>a.finished_at.localeCompare(b.finished_at))){
+   const tr=node('tr');if(r.player_id===own)tr.className='my-share-result';
+   for(const v of [r.pseudo||(r.player_id===own?'Moi':'Joueur'),String(r.restarts),String(r.errors),String(r.aids),clock(r.play_time_ms),clock(r.wall_time_ms)])tr.append(node('td',v));tbody.append(tr);
+  }
+  table.append(tbody);wrap.append(table);target.replaceChildren(node('h3','Bilan campagne'),wrap);
+  if(!rows.some(r=>r.player_id!==own))target.append(node('p','Aucun autre bilan de campagne pour le moment.'));
+  const status=statusNode();target.append(busyButton('Actualiser',()=>showSummary(s,target),status),status);
+ }catch(e){target.replaceChildren(node('p','Bilan indisponible : '+e.message));const status=statusNode();target.append(busyButton('Réessayer',()=>showSummary(s,target),status),status)}
+}
 function compare(c,initial=null){
  const s=scope(c);if(!s)return;
  s.c=c;const area=open('Résultats de la campagne '+s.ref.name),controls=node('div'),target=node('div'),status=statusNode();controls.className='campaign-share-steps';
  const buttons=[];
- const choose=i=>{buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));const slot=node('div');target.replaceChildren(slot);status.textContent='';showStep(s,i,slot)};
+ const choose=i=>{buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)));const slot=node('div');target.replaceChildren(slot);status.textContent='';if(i===s.ref.ids.length)showSummary(s,slot);else showStep(s,i,slot)};
  s.ref.ids.forEach((id,i)=>{
   const title='Grille '+(i+1)+' · '+window.CDLGridName(id);
   const done=s.runs.some(c=>c.results.length>i);
   const b=canCompare(s,i)?button(title,()=>choose(i)):done?button(title,()=>status.textContent='Données historiques insuffisantes pour comparer cette grille.'):blocked(title,status);
   buttons.push(b);controls.append(b);
  });
+ const summaryIndex=s.ref.ids.length;
+ const full=s.runs.some(c=>isComplete(c,s.ref));
+ const summaryButton=canSummary(s)?button('Bilan campagne',()=>choose(summaryIndex)):blocked('Bilan campagne',status,full?'Données historiques insuffisantes pour le bilan.':'Disponible quand la campagne sera terminée.');
+ buttons.push(summaryButton);controls.append(summaryButton);
  area.append(controls,status,target);
  const latest=s.ref.ids.reduce((n,_,i)=>canCompare(s,i)?i:n,-1);
- if(initial!==null&&canCompare(s,initial))choose(initial);else if(latest>=0)choose(latest);else status.textContent='Disponible quand la grille sera terminée.';
+ if(canSummary(s))choose(summaryIndex);else if(initial!==null&&canCompare(s,initial))choose(initial);else if(latest>=0)choose(latest);else status.textContent='Disponible quand la grille sera terminée.';
 }
 function actions(c,short=false){
  const el=node('div');el.className='campaign-share-actions';const s=scope(c),status=statusNode();
@@ -163,7 +205,7 @@ function actions(c,short=false){
  if(s){
   const done=s.runs.some(x=>x.results.length);
   el.append(done?button(short?'Comparer':'Comparer les résultats',()=>compare(c,c.definitionId?c.index:null)):blocked(short?'Comparer':'Comparer les résultats',status));
-  if(s.runs.some(x=>pending(x,s.ref))){status.textContent=s.runs.some(x=>x.results.some((r,i)=>!payload(x,r,i,s.ref)))?'Certaines données historiques sont insuffisantes.':'Résultat en attente de transmission.';status.className='share-pending'}
+  if(s.runs.some(x=>pending(x,s.ref))){status.textContent=s.runs.some(x=>missingData(x,s.ref))?'Certaines données historiques sont insuffisantes.':'Résultat en attente de transmission.';status.className='share-pending'}
  }
  el.append(status);return el;
 }
@@ -186,5 +228,5 @@ async function importId(id,definition=null){
  adapter.showImported(entry);return entry;
 }
 function init(a){adapter=a;window.addEventListener('online',flush);window.addEventListener('focus',flush);setInterval(flush,60000);work();flush()}
-window.CogitCampagnesPartagees={validRef,matches,runMatches,validMeta,historicalMeta,enrich,payload,join,flush,actions,work,importId,init,dialogOpen:()=>!!dialog?.open};
+window.CogitCampagnesPartagees={validRef,matches,runMatches,validMeta,historicalMeta,enrich,payload,summaryPayload,join,flush,actions,work,importId,init,dialogOpen:()=>!!dialog?.open};
 })();
