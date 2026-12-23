@@ -41,6 +41,11 @@ window.CogitPartages=Object.freeze({
   finishCampaign:data=>call('share_finish_campaign',data),
   compareCampaign:share_id=>call('share_compare_campaign',{share_id}),
   compareMatrix:(share_id,steps,include_summary)=>call('share_compare_campaign_matrix',{share_id,steps,include_summary}),
+  dailyToday:async()=>{
+    const r=await call('daily_today'),d=r.definition;
+    if(r.daily_version!=='2.6.3 TEST 5'||!d||!/^\d{4}-\d{2}-\d{2}$/.test(d.date)||!/^L-\d{4}$/.test(d.campaign_code)||d.mode!=='normal'||!Array.isArray(d.grid_ids)||d.grid_ids.length!==7||typeof d.negative_enabled!=='boolean'||d.duration_ms!==1200000||![15000,30000].includes(d.error_penalty_ms))throw Error('Définition du défi TEST invalide.');
+    return r;
+  },
   notifications:()=>call('share_notifications'),
   readNotification:event_id=>call('share_notification_read',{event_id})
 });
@@ -59,5 +64,17 @@ button.onclick=async()=>{
     status.textContent='OK — serveur TEST 4 · '+(r.identity_type==='device'?'Appareil associé':'Pseudo authentifié')+(r.pseudo?' ('+r.pseudo+')':'')+' · 5 onglets prêts.';
   }catch(e){status.textContent='Échec : '+(e.name==='AbortError'?'délai de réponse dépassé':e.message);}
   finally{button.disabled=false;}
+};
+const dailyPanel=document.createElement('section'),dailyHeading=document.createElement('h3'),dailyButton=document.createElement('button'),dailyStatus=document.createElement('p');
+dailyHeading.textContent='Défi journalier — TEST 5';
+dailyButton.type='button';dailyButton.textContent='Vérifier le défi du jour';
+dailyStatus.setAttribute('role','status');dailyStatus.style.whiteSpace='pre-line';
+dailyStatus.textContent='Validation de la campagne commune. Le jeu du défi sera activé au TEST 6.';
+dailyPanel.append(dailyHeading,dailyButton,dailyStatus);document.getElementById('advanced-screen').append(dailyPanel);
+dailyButton.onclick=async()=>{
+ dailyButton.disabled=true;dailyStatus.textContent='Chargement…';
+ try{const r=await window.CogitPartages.dailyToday(),d=r.definition;const date=d.date.split('-').reverse().join('/');dailyStatus.textContent='Défi du '+date+' · '+d.campaign_code+'\n7 grilles · Normal · 20 minutes\n'+(d.negative_enabled?'Avec indices négatifs':'Sans indices négatifs')+'\nPénalité par erreur : '+d.error_penalty_ms/1000+' s\n'+d.grid_ids.map(g=>window.CDLGridName?window.CDLGridName(g):g).join(' · ');}
+ catch(e){dailyStatus.textContent='Échec : '+(e.name==='AbortError'?'délai de réponse dépassé':e.message);}
+ finally{dailyButton.disabled=false;}
 };
 })();

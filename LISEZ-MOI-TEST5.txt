@@ -1,0 +1,26 @@
+Cogiku — V2.6.3 TEST 5
+Défi journalier : définition commune uniquement.
+
+1. Serveur TEST : remplacer le script par Cogiku_Statistiques_V2.6.3_TEST5.txt.
+   Exécuter initialiserDefisV263TEST, puis testerDefisV263TEST.
+   Résultat attendu : 12 contrôles réussis, aucune donnée réelle modifiée.
+   Déployer > Gérer les déploiements > modifier le déploiement Web existant
+   > Nouvelle version > Déployer. Conserver exactement la même URL TEST.
+2. Côté GitHub Cogiku-Test : remplacer les quatre fichiers de cette archive
+   au même niveau que index.html. Ne pas modifier le dépôt de production.
+3. Recharger Cogiku TEST : le bandeau doit afficher Version 2.6.3 TEST 5.
+   Fonctions avancées > Défi journalier — TEST 5 > Vérifier le défi du jour.
+   Répéter avec un deuxième profil. Même date, même code et mêmes 7 grilles.
+   Le Google Sheet TEST doit contenir exactement une ligne par date consultée
+   dans Defis_journaliers ; aucune participation ou résultat n'est créé.
+   La date du défi change à minuit Europe/Paris. Le tirage n'a lieu qu'à la
+   première consultation de la date, sans répétition des campagnes utilisées
+   tant que des campagnes du type tiré restent disponibles.
+4. Le jeu n'est pas encore lancé : TEST 6 intégrera le chronomètre cumulatif
+   (temps de jeu + pénalités), les sauvegardes et la participation unique.
+   Pénalité provisoire : 15 secondes par erreur, en plus de la perte du cœur.
+   Chaque définition garde sa pénalité, une modification future n'affecte
+   pas l'historique.
+
+Non-régression : les fonctions de partage, de notifications et les statistiques
+classiques sont conservées. Les tables existantes ne sont pas modifiées.
