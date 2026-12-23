@@ -46,6 +46,9 @@ window.CogitPartages=Object.freeze({
     if(r.daily_version!=='2.6.3 TEST 5'||!d||!/^\d{4}-\d{2}-\d{2}$/.test(d.date)||!/^L-\d{4}$/.test(d.campaign_code)||d.mode!=='normal'||!Array.isArray(d.grid_ids)||d.grid_ids.length!==7||typeof d.negative_enabled!=='boolean'||d.duration_ms!==1200000||![15000,30000].includes(d.error_penalty_ms))throw Error('Définition du défi TEST invalide.');
     return r;
   },
+  dailyIdentity:()=>{const a=auth();return [a.player,a.kind,a.device||a.player].join(':')},
+  dailyMy:async()=>{const r=await call('daily_my');if(r.participation_version!=='2.6.3 TEST 6.1'||!Array.isArray(r.participations)||!r.definition)throw Error('Serveur défi TEST 6.1 incompatible.');return r;},
+  dailyJoin:async date=>{const r=await call('daily_join',{date});if(r.participation_version!=='2.6.3 TEST 6.1'||!r.participation?.allowed_here||r.participation.date!==date)throw Error('Inscription défi invalide.');return r;},
   notifications:()=>call('share_notifications'),
   readNotification:event_id=>call('share_notification_read',{event_id})
 });

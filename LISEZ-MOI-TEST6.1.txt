@@ -1,0 +1,28 @@
+Cogiku — V2.6.3 TEST 6.1
+Inscription unique au défi journalier ; jeu et chronomètre au TEST 6.2.
+
+1. Serveur TEST : remplacer le script par Cogiku_Statistiques_V2.6.3_TEST6.1.txt.
+   Exécuter initialiserParticipationsDefisV263TEST puis testerParticipationsDefisV263TEST.
+   Résultat attendu : 15 contrôles réussis, aucune donnée réelle modifiée.
+   Garder l'onglet Defis_journaliers et toutes les données du TEST 5.
+   Déployer > Gérer les déploiements > modifier le déploiement Web existant
+   > Nouvelle version > Déployer. Conserver exactement la même URL TEST.
+2. GitHub Cogiku-Test : remplacer les quatre fichiers index.html, statistics.js,
+   partages.js, sw.js et ajouter defis.js (cinq fichiers au total).
+   Ne pas modifier le dépôt de production.
+3. Recharger : le bandeau doit afficher Version 2.6.3 TEST 6.1.
+   Le nouveau bouton « Défi du jour » apparaît sur l'accueil. Cliquer puis sur
+   « Réserver le défi (test) ». Fermer et recharger : statut Défi en cours,
+   une seule ligne par joueur et date dans Participations_defis.
+   « Mes défis » liste les inscriptions, dont les défis des jours précédents.
+4. Si le même profil est associé à un autre appareil, y ouvrir l'accueil :
+   bouton grisé et message « Défi réservé sur un autre appareil ».
+   Avec un profil différent le bouton reste disponible.
+   Les inscriptions du TEST 6.1 sont réutilisables lors du TEST 6.2.
+   Ne pas désassocier/réassocier un appareil pendant ce test : l'identité
+   d'appareil est celle du registre de synchronisation ; un pseudo indépendant
+   est lié à son identité locale authentifiée.
+5. Le bouton devient gris après résultat définitif (comportement simulé
+   dans ce test), « Mes défis » reste accessible.
+   Le jeu, le chrono, la reprise de partie et le classement ne sont pas
+   encore activés dans cette étape.
