@@ -29,7 +29,7 @@ function makeContinuation(source){
  const c=clone(source),d=c.daily;
  c.dailyContinuation={date:d.date,identity:d.identity,games:clone(d.games||[])};
  c.name='Campagne du défi du '+d.date.split('-').reverse().join('/');
- c.definitionId=c.id;c.appVersion='2.6.3 TEST 8';delete c.daily;delete c.end;
+ c.definitionId=c.id;c.appVersion='2.6.3 TEST 8.2';delete c.daily;delete c.end;
  if(c.current){
   const cur=c.current;
   // Une dernière erreur peut faire expirer le défi avant le traitement de la

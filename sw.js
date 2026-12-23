@@ -1,6 +1,6 @@
 const PREFIX = 'cogiku-test-';
-const CACHE_NAME = PREFIX + '2.6.3-test8';
-const ASSETS = ["./", "./index.html", "./statistics.js?v=2.6.3-test8", "./profiles.js?v=2.6.2-test7", "./sync.js?v=2.6.2-test1", "./partages.js?v=2.6.3-test8", "./partages-grilles.js?v=2.6.3-test8", "./partages-campagnes.js?v=2.6.3-test8", "./partages-notifications.js?v=2.6.3-test8", "./defis.js?v=2.6.3-test8", "./defis-jeu.js?v=2.6.3-test8", "./campagnes.json", "./manifest.webmanifest", "./cogiku-icon-192.png", "./cogiku-icon-512.png", "./grilles/2x3.json", "./grilles/3x3.json", "./grilles/3x4.json", "./grilles/4x4.json", "./grilles/4x5.json", "./grilles/5x5.json", "./grilles/5x6.json", "./grilles/3x2.json", "./grilles/4x3.json", "./grilles/5x4.json"];
+const CACHE_NAME = PREFIX + '2.6.3-test8.2';
+const ASSETS = ["./", "./index.html", "./statistics.js?v=2.6.3-test8.2", "./profiles.js?v=2.6.2-test7", "./sync.js?v=2.6.2-test1", "./partages.js?v=2.6.3-test8.2", "./partages-grilles.js?v=2.6.3-test8.2", "./partages-campagnes.js?v=2.6.3-test8.2", "./partages-notifications.js?v=2.6.3-test8.2", "./defis.js?v=2.6.3-test8.2", "./defis-jeu.js?v=2.6.3-test8.2", "./campagnes.json", "./manifest.webmanifest", "./cogiku-icon-192.png", "./cogiku-icon-512.png", "./grilles/2x3.json", "./grilles/3x3.json", "./grilles/3x4.json", "./grilles/4x4.json", "./grilles/4x5.json", "./grilles/5x5.json", "./grilles/5x6.json", "./grilles/3x2.json", "./grilles/4x3.json", "./grilles/5x4.json"];
 self.addEventListener('install', event => {
  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
 });

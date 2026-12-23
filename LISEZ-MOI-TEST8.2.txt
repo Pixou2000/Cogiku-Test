@@ -1,0 +1,30 @@
+COGIKU — V2.6.3 TEST 8.2 — Simulation du changement de jour
+
+1. Dans Apps Script TEST uniquement, remplacer le contenu du script principal
+   par Cogiku_Statistiques_V2.6.3_TEST8.2.txt. Les autres fichiers restent inchangés.
+   Enregistrer puis exécuter testerSimulationDefisV263TEST.
+   Attendu : FIN TEST 8.2 — 12 contrôles réussis, aucune donnée réelle modifiée.
+   Déployer > Gérer les déploiements > Modifier le déploiement existant > Nouvelle version > Déployer.
+   Conserver l'URL existante.
+
+2. Dans GitHub Cogiku-Test, remplacer uniquement les cinq fichiers fournis :
+   index.html, statistics.js, sw.js, defis-jeu.js, defis.js.
+   Ne pas supprimer les autres fichiers. Le présent fichier est une notice, pas un fichier à publier.
+   Actualiser l'application et vérifier l'affichage V2.6.3 TEST 8.2.
+
+3. Sur un nouveau pseudo de test (Test-Date par exemple), démarrer le défi du
+   jour, jouer quelques cases puis revenir à l'accueil pour le mettre en pause.
+   Ne pas terminer le défi avant le changement de date.
+
+4. Dans Apps Script TEST, exécuter simulerDemainDefiV263TEST.
+   Aucun nouveau déploiement nécessaire. Actualiser l'application et attendre
+   l'indication de la date simulée. Vérifier la disponibilité du nouveau défi
+   et la présence de l'ancien dans Mes défis. L'ancien défi doit être reprenable
+   sur le même appareil avec sa grille, son temps et ses pénalités conservés.
+   Les deux défis sont indépendants (participations et résultats par date).
+
+5. Après les essais, exécuter arreterSimulationDefiV263TEST dans Apps Script TEST.
+   Actualiser l'application et attendre la disparition de l'indication Simulation.
+   Le changement d'heure du Mac n'est pas nécessaire. La simulation affecte tous
+   les profils du serveur TEST uniquement, expire au changement réel de jour,
+   et conserve les défis/participations créés en TEST. Aucun effet sur PROD.

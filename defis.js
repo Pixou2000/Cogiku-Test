@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const API=window.CogitPartages,KEY='cogiku_daily_menu_v1';
 let ready=false,actor=null,data=null,inflight=null,scheduled=null,lastPoll=0,dialog=null,view='today',joining=false,revision=0,sending=null,selectedDate=null,returnView='history',rankState=null,rankSeq=0;
-const rankCache=new Map();
+const rankCache=new Map();let simulationConfirmed=false;
 const $=id=>document.getElementById(id);
 const node=(tag,t)=>{const n=document.createElement(tag);if(t!==undefined)n.textContent=t;return n};
 const button=(t,fn)=>{const b=node('button',t);b.type='button';b.onclick=fn;return b};
@@ -10,14 +10,14 @@ const labelDate=date=>date.split('-').reverse().join('/');
 function currentIdentity(){
  let id=null;try{id=API.dailyIdentity()}catch{}
  if(id!==actor){
-  actor=id;data=null;inflight=null;lastPoll=0;revision++;rankCache.clear();
+  actor=id;data=null;inflight=null;lastPoll=0;revision++;rankCache.clear();simulationConfirmed=false;
   if(dialog?.open)dialog.close();
   if(id)try{const saved=JSON.parse(window.CogitProfiles.storage.getItem(KEY)||'null');if(saved?.identity===id&&valid(saved.data))data=withLocal(saved.data)}catch{}
  }
  return id;
 }
 function valid(r){
- return !!r&&r.definition&&/^\d{4}-\d{2}-\d{2}$/.test(r.definition.date)&&r.definition.mode==='normal'&&r.definition.duration_ms===1200000&&[15000,30000].includes(r.definition.error_penalty_ms)&&Array.isArray(r.definition.grid_ids)&&r.definition.grid_ids.length===7&&Array.isArray(r.participations);
+ return !!r&&r.definition&&/^\d{4}-\d{2}-\d{2}$/.test(r.definition.date)&&r.definition.mode==='normal'&&r.definition.duration_ms===1200000&&[15000,30000].includes(r.definition.error_penalty_ms)&&Array.isArray(r.definition.grid_ids)&&r.definition.grid_ids.length===7&&Array.isArray(r.participations)&&(r.simulation_date==null||r.simulation_date===r.definition.date);
 }
 function withLocal(r){
  if(!r)return r;
@@ -26,8 +26,15 @@ function withLocal(r){
  return {...r,participations:own,participation:own.find(p=>p.date===r.definition.date)||null};
 }
 function save(r){data=withLocal(r);try{window.CogitProfiles.storage.setItem(KEY,JSON.stringify({identity:actor,data}))}catch{}}
+function simulationLabel(){
+ if(!data?.simulation_date||data.simulation_date<=localDate())return '';
+ return simulationConfirmed?'Simulation TEST : '+labelDate(data.simulation_date):'Vérification de la date de simulation…';
+}
 function today(){
- return data?.definition?.date===localDate()?data:null;
+ const date=data?.definition?.date,real=localDate();
+ if(date===real)return data;
+ if(simulationConfirmed&&data?.simulation_date===date&&date>real)return data;
+ return null;
 }
 function finished(p){return !!p&&['finished','completed','timed_out','abandoned'].includes(p.status)}
 function statusLabel(p){
@@ -40,7 +47,7 @@ function renderHome(){
  const b=$('home-daily'),h=$('home-daily-history'),s=$('home-daily-status');if(!b||!h||!s)return;
  const t=today(),p=t?.participation;
  b.disabled=!!p&&(finished(p)||!p.allowed_here);
- b.textContent='Défi du jour';s.textContent=statusLabel(p);s.hidden=!s.textContent;
+ b.textContent='Défi du jour';s.textContent=[simulationLabel(),statusLabel(p)].filter(Boolean).join(' · ');s.hidden=!s.textContent;
  h.hidden=!data?.participations?.length;
 }
 function home(){return document.body.classList.contains('screen-home')&&!document.hidden}
@@ -50,7 +57,7 @@ function refresh(force=false){
  if(inflight)return inflight;
  if(!force&&lastPoll&&Date.now()-lastPoll<60000&&today())return Promise.resolve();
  lastPoll=Date.now();const rev=revision;
- const task=(async()=>{const r=await API.dailyMy();if(currentIdentity()!==id||rev!==revision)return;if(!valid(r))throw Error('Défi indisponible.');save(r);renderHome();renderDialog();flush()})().catch(e=>{if(task===inflight)lastPoll=0;throw e}).finally(()=>{if(task===inflight)inflight=null});
+ const task=(async()=>{const r=await API.dailyMy();if(currentIdentity()!==id||rev!==revision)return;if(!valid(r))throw Error('Défi indisponible.');simulationConfirmed=true;save(r);renderHome();renderDialog();flush()})().catch(e=>{if(task===inflight)lastPoll=0;throw e}).finally(()=>{if(task===inflight)inflight=null});
  inflight=task;return task;
 }
 function schedule(){
@@ -149,6 +156,7 @@ function renderDialog(){
  if(!dialog?.open)return;
  const body=dialog.querySelector('.daily-content');if(!body)return;body.replaceChildren();
  dialog.className='grid-share-dialog'+(view==='history'?' daily-history-dialog':'');
+ const banner=dialog.querySelector('.daily-simulation');if(banner){banner.textContent=simulationLabel();banner.hidden=!banner.textContent;}
  const title=dialog.querySelector('.daily-title');if(title)title.textContent=view==='history'?'Mes défis':view==='details'?'Détails du défi du '+labelDate(selectedDate):view==='ranking'?'Classement du '+labelDate(selectedDate):'Défi du jour';
  if(view==='details'||view==='ranking'){body.append(button(returnView==='today'?'← Défi du jour':'← Mes défis',back));if(view==='details')renderDetails(body,ownResult(selectedDate));else renderRanking(body);return;}
  if(view==='history'){
@@ -176,14 +184,14 @@ function renderDialog(){
    revision++;const own=r.participation,items=[own,...(data?.participations||[]).filter(x=>x.date!==date)];
    save({...data,definition:data?.definition||d,participation:data?.definition?.date===date?own:data?.participation||null,participations:items});
    renderHome();renderDialog();toStart=own;
-  }catch(e){if(dialog?.open){const status=dialog.querySelector('.daily-status');if(status)status.textContent=e.message;}join.disabled=false;}finally{joining=false;if(toStart)launch(toStart);}
+  }catch(e){if(dialog?.open){const status=dialog.querySelector('.daily-status');if(status)status.textContent=e.message;}join.disabled=false;if(navigator.onLine)refresh(true).catch(()=>{});}finally{joining=false;if(toStart)launch(toStart);}
  });
  body.append(node('p','Une seule participation, sur cet appareil. Tu peux reprendre le défi plus tard.'),join);
 }
 function open(which,date=null){
  currentIdentity();if(dialog?.open)return;view=which;selectedDate=date;returnView='history';rankState=null;rankSeq++;
  const d=node('dialog');dialog=d;d.className='grid-share-dialog';
- const title=node('h2');title.className='daily-title';d.append(title);
+ const title=node('h2');title.className='daily-title';const banner=node('p','');banner.className='daily-simulation';banner.hidden=true;d.append(title,banner);
  const body=node('div');body.className='daily-content';const status=node('p','');status.className='daily-status';status.setAttribute('role','status');
  const close=button('Fermer',()=>d.close());d.append(body,status,close);
  document.body.append(d);d.addEventListener('close',()=>{d.remove();if(dialog===d){dialog=null;rankSeq++}});d.showModal();renderDialog();if(which==='ranking')loadRanking();
