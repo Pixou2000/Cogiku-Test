@@ -72,9 +72,9 @@ function launch(p){
  window.CDLDailyLaunch(p).then(()=>{if(dialog===d)d.close()}).catch(e=>{if(status)status.textContent=e.message;else alert(e.message)}).finally(()=>{joining=false});
 }
 function penalty(p){return p.definition?.error_penalty_ms||p.error_penalty_ms||15000}
-function duration(ms,precise=false){if(!Number.isFinite(ms))return '—';ms=Math.max(0,Math.round(ms));const sec=Math.floor(ms/1000);return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')+(precise?'.'+String(ms%1000).padStart(3,'0'):'')}
+function duration(ms){if(!Number.isFinite(ms))return '—';const sec=Math.floor(Math.max(0,ms)/1000);return String(Math.floor(sec/60)).padStart(2,'0')+"'"+String(sec%60).padStart(2,'0')+'"'}
 function effective(p){const r=p.result;return r.effective_time_ms??Math.min(1200000,r.play_time_ms+r.errors*penalty(p))}
-function describeResult(p){const r=p.result;if(!r)return '';return r.reason==='completed'?'Temps : '+duration(effective(p),true):'Score : '+window.CogitDailyGame.score(r)}
+function describeResult(p){const r=p.result;if(!r)return '';return r.reason==='completed'?'Temps : '+duration(effective(p)):'Score : '+window.CogitDailyGame.score(r)}
 function ownResult(date){
  const p=data?.participations?.find(x=>x.date===date&&finished(x)&&x.result);
  if(p)return p;
@@ -92,7 +92,7 @@ function renderDetails(body,p){
  if(!p){body.append(node('p','Détails disponibles après avoir terminé le défi.'));return;}
  const r=p.result;
  body.append(node('strong',describeResult(p)),table(['Performance','Résultat'],[
- ['Grilles terminées',r.completed_grids+' / 7'],['Progression comptabilisée sur la grille suivante',progress(r)],['Temps de jeu',duration(r.play_time_ms)],['Erreurs',r.errors],['Pénalités',duration(r.errors*penalty(p))],['Aides',r.aids],['Temps comptabilisé',duration(effective(p),r.reason==='completed')]
+ ['Grilles terminées',r.completed_grids+' / 7'],['Progression comptabilisée sur la grille suivante',progress(r)],['Temps de jeu',duration(r.play_time_ms)],['Erreurs',r.errors],['Pénalités',duration(r.errors*penalty(p))],['Aides',r.aids],['Temps comptabilisé',duration(effective(p))]
  ].map(values=>({values}))));
  let c;try{c=p.run_id&&window.CogitDailyGame.get(p.run_id)}catch{}
  if(!c?.daily?.result||c.daily.identity!==actor||!Array.isArray(c.results)){body.append(node('p','Le détail grille par grille est disponible sur l’appareil utilisé pour ce défi.'));return;}
@@ -124,16 +124,12 @@ async function loadRanking(){
  }catch(e){if(!active())return;rankState={error:e.message}}
  if(active())renderDialog();
 }
-function rankScoreTime(r){
- const sec=Math.floor(r.effective_time_ms/1000);
- const time=Number.isFinite(sec)?Math.floor(sec/60)+"'"+String(sec%60).padStart(2,'0')+'"':'—';
- return window.CogitDailyGame.score(r)+' pts / '+time;
-}
+function rankScoreTime(r){return window.CogitDailyGame.score(r)+' pts / '+duration(r.effective_time_ms)}
 function renderRanking(body){
  if(rankState?.loading||!rankState){body.append(node('p','Chargement du classement…'));return;}
  if(rankState.error){body.append(node('p',rankState.error),button('Réessayer',loadRanking));return;}
  const r=rankState.result;body.append(node('p',r.total+' joueur(s) classé(s)'),button('Actualiser',loadRanking));
- body.append(table(['Rang','Joueur','Score / temps final','Temps de jeu','Erreurs','Pénalités','Aides'],r.ranking.map(x=>({mine:x.mine,values:[x.rank,x.pseudo,rankScoreTime(x),duration(x.play_time_ms),x.errors,duration(x.errors*r.error_penalty_ms),x.aids]}))));
+ body.append(table(['Rang','Joueur','Score / temps final','Temps de jeu','Pénalités','Aides'],r.ranking.map(x=>({mine:x.mine,values:[x.rank,x.pseudo,rankScoreTime(x),duration(x.play_time_ms),duration(x.errors*r.error_penalty_ms),x.aids]}))));
 }
 function continuationAction(row,p){
  if(!p.allowed_here||!p.run_id||!p.result||p.result.reason==='completed')return;

@@ -1,0 +1,3 @@
+Cogiku 2.6.3 TEST 7.2 — ergonomie du classement.
+Prérequis : TEST 7 déployé. Remplacer les cinq fichiers dans Cogiku-Test et conserver les autres.
+Aucun changement serveur. Colonne Erreurs enlevée dans le classement ; durées au format mm'ss". Détails des erreurs conservés dans le bilan personnel. Score et classement inchangés.
