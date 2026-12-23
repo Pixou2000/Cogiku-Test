@@ -16,10 +16,21 @@ function totals(c,current={}){
 function effective(c,current){const t=totals(c,current);return t.time+t.errors*c.daily.error_penalty_ms}
 function result(c,current,cells,solution,reason){
  const t=totals(c,current),n=c.results.length,g=c.grids[n],total=g?g.rows*g.cols:0;
- const filled=!total?0:Math.min(total-1,Array.isArray(cells)&&Array.isArray(solution)?cells.filter((v,i)=>v.n===solution[i]?.n&&v.c===solution[i]?.c).length:0);
+ // Deux valeurs par case : chaque chiffre ou couleur définitive correcte vaut 0,5.
+ // Ni valeurs absentes, ni candidats ne comptent. Le dernier demi-point est celui
+ // qui termine la grille, alors comptabilisée séparément dans results.
+ let correct=0;
+ if(total&&Array.isArray(cells)&&Array.isArray(solution)){
+  for(let i=0;i<total;i++){
+   const v=cells[i],sol=solution[i];if(!v||!sol)continue;
+   if(v.n!=null&&v.n===sol.n)correct++;
+   if(v.c!=null&&v.c===sol.c)correct++;
+  }
+ }
+ const filled=total?Math.min(2*total-1,correct)/2:0;
  return {reason,completed_grids:n,filled_cells:filled,total_cells:total,play_time_ms:Math.min(c.daily.duration_ms,Math.max(0,Math.round(t.time))),errors:t.errors,aids:t.aids};
 }
-function score(r){return (r.completed_grids+(r.total_cells?r.filled_cells/r.total_cells:0)).toFixed(2)}
+function score(r){const value=typeof r.score==='number'&&Number.isFinite(r.score)?r.score:Math.round((r.completed_grids+(r.total_cells?r.filled_cells/r.total_cells:0))*100)/100;return value.toFixed(2)}
 // Verrou navigateur par profil/run. Le verrou natif est libéré à la fermeture.
 let unlock=null,heldId=null,leaseTimer=null,leaseOwner=null,leaseKey=null;
 async function acquire(id){

@@ -1,0 +1,34 @@
+Cogiku — V2.6.3 TEST 6.2.1
+Correctif du score intermédiaire du défi journalier.
+
+Deux valeurs par case : chiffre correct = 0,5 ; couleur correcte = 0,5.
+Exemple : deux grilles résolues, huit couleurs correctes sur douze cases de
+la troisième grille : 2 + 8/24 = 2.33.
+Les candidats et les valeurs incorrectes ne rapportent rien.
+Le résultat serveur enregistre le nombre de cases équivalentes (filled_cells)
+par pas de 0,5, sans modification de la structure de Resultats_defis.
+Les anciens résultats, dont celui de cv-test7, ne sont pas recalculés.
+La limite de 20 min, les pénalités et les autres règles restent inchangées.
+
+1. SERVEUR TEST (pas PROD) : remplacer le script par
+   Cogiku_Statistiques_V2.6.3_TEST6.2.1.txt.
+   Exécuter testerResultatsDefisV263TEST : 17 contrôles attendus.
+   Pas de nouvelle initialisation nécessaire si Resultats_defis existe.
+   Déployer > Gérer les déploiements > modifier le déploiement Web existant
+   > Nouvelle version > Déployer. Conserver son URL.
+2. APPLICATION TEST : décompresser et remplacer dans Cogiku-Test les cinq
+   fichiers index.html, statistics.js, sw.js, partages.js, defis-jeu.js.
+   Ne pas supprimer les autres fichiers ou les bibliothèques.
+   Le fichier LISEZ-MOI n'est pas nécessaire sur GitHub.
+3. Recharger et vérifier que le bandeau indique 2.6.3 TEST 6.2.1.
+   Ne pas jouer pendant la mise à jour des deux composants.
+4. Utiliser un autre profil dont le défi n'est pas encore terminé, par
+   exemple Test2 si sa participation est disponible, ou le défi du lendemain.
+   Remplir au moins une valeur sans sa couleur (ou l'inverse) ; laisser
+   expirer le chrono pour constater le score intermédiaire.
+   Les résultats précédents restent définitifs, sans possibilité de rejeu.
+
+Validation locale : 12 contrôles du moteur avec temps et DOM simulés,
+29 contrôles d'intégration serveur simulés dont le test Apps Script à
+17 contrôles, 17 contrôles API client et tests de non-régression.
+Aucun déploiement effectué et aucune donnée réelle modifiée.
