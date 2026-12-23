@@ -49,6 +49,8 @@ window.CogitPartages=Object.freeze({
   dailyIdentity:()=>{const a=auth();return [a.player,a.kind,a.device||a.player].join(':')},
   dailyMy:async()=>{const r=await call('daily_my');if(r.participation_version!=='2.6.3 TEST 6.1'||!Array.isArray(r.participations)||!r.definition)throw Error('Serveur défi TEST 6.1 incompatible.');return r;},
   dailyJoin:async date=>{const r=await call('daily_join',{date});if(r.participation_version!=='2.6.3 TEST 6.1'||!r.participation?.allowed_here||r.participation.date!==date)throw Error('Inscription défi invalide.');return r;},
+  dailyBegin:async(data)=>{const r=await call('daily_begin',data);if(r.play_version!=='2.6.3 TEST 6.2'||r.participation?.status!=='in_progress')throw Error('Serveur défi TEST 6.2 incompatible.');return r;},
+  dailyFinish:async(data)=>{const r=await call('daily_finish',data);if(r.play_version!=='2.6.3 TEST 6.2'||!r.result)throw Error('Serveur défi TEST 6.2 incompatible.');return r;},
   notifications:()=>call('share_notifications'),
   readNotification:event_id=>call('share_notification_read',{event_id})
 });

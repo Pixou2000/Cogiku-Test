@@ -226,7 +226,7 @@ function actions(c,short=false,comparisonOnly=false){
 }
 function work(){
  if(!adapter)return;const target=document.getElementById('campaign-share-actions');if(!target)return;
- const c=adapter.current();target.hidden=!c;if(!c){target.replaceChildren();delete target.dataset.key;return}
+ const c=adapter.current();target.hidden=!c||!!c.daily;if(!c||c.daily){target.replaceChildren();delete target.dataset.key;return}
  const s=scope(c),token=JSON.stringify([c.id,c.index,c.results.length,s?.ref,s?.runs.map(x=>pending(x,s.ref))]);
  if(target.dataset.key===token&&target.children.length)return;target.dataset.key=token;target.replaceChildren(actions(c));
 }

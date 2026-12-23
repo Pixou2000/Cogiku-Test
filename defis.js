@@ -1,6 +1,6 @@
 (()=>{'use strict';
 const API=window.CogitPartages,KEY='cogiku_daily_menu_v1';
-let ready=false,actor=null,data=null,inflight=null,scheduled=null,lastPoll=0,dialog=null,view='today',joining=false,revision=0;
+let ready=false,actor=null,data=null,inflight=null,scheduled=null,lastPoll=0,dialog=null,view='today',joining=false,revision=0,sending=null;
 const $=id=>document.getElementById(id);
 const node=(tag,t)=>{const n=document.createElement(tag);if(t!==undefined)n.textContent=t;return n};
 const button=(t,fn)=>{const b=node('button',t);b.type='button';b.onclick=fn;return b};
@@ -11,20 +11,26 @@ function currentIdentity(){
  if(id!==actor){
   actor=id;data=null;inflight=null;lastPoll=0;revision++;
   if(dialog?.open)dialog.close();
-  if(id)try{const saved=JSON.parse(window.CogitProfiles.storage.getItem(KEY)||'null');if(saved?.identity===id&&valid(saved.data))data=saved.data}catch{}
+  if(id)try{const saved=JSON.parse(window.CogitProfiles.storage.getItem(KEY)||'null');if(saved?.identity===id&&valid(saved.data))data=withLocal(saved.data)}catch{}
  }
  return id;
 }
 function valid(r){
  return !!r&&r.definition&&/^\d{4}-\d{2}-\d{2}$/.test(r.definition.date)&&r.definition.mode==='normal'&&r.definition.duration_ms===1200000&&[15000,30000].includes(r.definition.error_penalty_ms)&&Array.isArray(r.definition.grid_ids)&&r.definition.grid_ids.length===7&&Array.isArray(r.participations);
 }
-function save(r){data=r;try{window.CogitProfiles.storage.setItem(KEY,JSON.stringify({identity:actor,data}))}catch{}}
+function withLocal(r){
+ if(!r)return r;
+ let runs=[];try{runs=window.CogitDailyGame.entries().filter(c=>c.daily?.identity===actor)}catch{}
+ const own=r.participations.map(p=>{const c=runs.find(x=>x.id===p.run_id);if(!c||p.status==='finished')return p;if(c.daily.result)return {...p,status:'finished',result:c.daily.result,pending:!c.daily.sent};if(c.daily.begun)return {...p,status:'in_progress'};return p});
+ return {...r,participations:own,participation:own.find(p=>p.date===r.definition.date)||null};
+}
+function save(r){data=withLocal(r);try{window.CogitProfiles.storage.setItem(KEY,JSON.stringify({identity:actor,data}))}catch{}}
 function today(){
  return data?.definition?.date===localDate()?data:null;
 }
 function finished(p){return !!p&&['finished','completed','timed_out','abandoned'].includes(p.status)}
 function statusLabel(p){
- if(finished(p))return 'Défi terminé';
+ if(finished(p))return p.pending?'Défi terminé · résultat en attente d’envoi':'Défi terminé';
  if(p&&!p.allowed_here)return 'Défi réservé sur un autre appareil';
  if(p)return 'Défi en cours';
  return '';
@@ -43,7 +49,7 @@ function refresh(force=false){
  if(inflight)return inflight;
  if(!force&&lastPoll&&Date.now()-lastPoll<60000&&today())return Promise.resolve();
  lastPoll=Date.now();const rev=revision;
- const task=(async()=>{const r=await API.dailyMy();if(currentIdentity()!==id||rev!==revision)return;if(!valid(r))throw Error('Défi indisponible.');save(r);renderHome();renderDialog()})().finally(()=>{if(task===inflight)inflight=null});
+ const task=(async()=>{const r=await API.dailyMy();if(currentIdentity()!==id||rev!==revision)return;if(!valid(r))throw Error('Défi indisponible.');save(r);renderHome();renderDialog();flush()})().finally(()=>{if(task===inflight)inflight=null});
  inflight=task;return task;
 }
 function schedule(){
@@ -51,6 +57,21 @@ function schedule(){
  if(!home()||!navigator.onLine||scheduled!==null)return;
  scheduled=setTimeout(()=>{scheduled=null;if(!document.querySelector('dialog[open]'))refresh().catch(e=>console.warn('Défi journalier',e.message))},2500);
 }
+function localChanged(){currentIdentity();if(data)save(data);renderHome();renderDialog();}
+function started(id){if(!data)return;const items=data.participations.map(p=>p.run_id===id?{...p,status:'in_progress'}:p);save({...data,participations:items});renderHome()}
+function flush(){
+ if(sending||!navigator.onLine||!currentIdentity())return sending||Promise.resolve();
+ let pending;try{pending=window.CogitDailyGame.entries().filter(c=>c.daily?.identity===actor&&c.daily.result&&!c.daily.sent)}catch{return Promise.resolve()}
+ if(!pending.length)return Promise.resolve();
+ const id=actor;
+ sending=(async()=>{for(const c of pending){if(currentIdentity()!==id)return;try{const r=await API.dailyFinish({date:c.daily.date,run_id:c.id,result:c.daily.result});if(currentIdentity()!==id)return;c.daily.sent=true;c.daily.serverResult=r.result;window.CogitDailyGame.put(c);if(data){const items=data.participations.map(p=>p.run_id===c.id?{...p,status:'finished',result:r.result,pending:false}:p);save({...data,participations:items});}renderHome();renderDialog()}catch(e){console.warn('Envoi du défi en attente',e.message)}}})().finally(()=>{sending=null});return sending;
+}
+function launch(p){
+ const d=dialog,status=d?.querySelector('.daily-status');
+ if(joining)return;joining=true;if(status)status.textContent='Chargement des grilles…';
+ window.CDLDailyLaunch(p).then(()=>{if(dialog===d)d.close()}).catch(e=>{if(status)status.textContent=e.message;else alert(e.message)}).finally(()=>{joining=false});
+}
+function describeResult(p){const r=p.result;if(!r)return '';if(r.reason==='completed'){const sec=Math.floor((r.effective_time_ms??(r.play_time_ms+(r.errors||0)*(p.definition?.error_penalty_ms||15000)))/1000);return 'Temps : '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');}return 'Score : '+window.CogitDailyGame.score(r);}
 function renderDialog(){
  if(!dialog?.open)return;
  const body=dialog.querySelector('.daily-content');if(!body)return;body.replaceChildren();
@@ -60,6 +81,8 @@ function renderDialog(){
   for(const p of items){
    const row=node('div');row.className='daily-test-row';
    row.append(node('strong','Défi du '+labelDate(p.date)),node('p',statusLabel(p)||'Inscription enregistrée'));
+   if(finished(p)){const r=describeResult(p);if(r)row.append(node('p',r));}
+   else if(p.allowed_here)row.append(button(p.status==='registered'?'Commencer':'Reprendre',()=>launch(p)));
    body.append(row);
   }
   return;
@@ -67,18 +90,18 @@ function renderDialog(){
  const t=today();if(!t){body.append(node('p',navigator.onLine?'Chargement du défi…':'Connexion Internet nécessaire pour découvrir le défi du jour.'));return;}
  const d=t.definition,p=t.participation;
  body.append(node('strong','Défi du '+labelDate(d.date)),node('p','7 grilles · Normal · 20 minutes'),node('p','Chaque erreur coûte un cœur et ajoute '+d.error_penalty_ms/1000+' secondes au chrono.'));
- if(p){body.append(node('p',statusLabel(p)),node('p','Le lancement du jeu sera activé au TEST 6.2.'));return;}
- const join=button('Réserver le défi (test)',async()=>{
-  if(joining)return;joining=true;join.disabled=true;const id=currentIdentity();const date=d.date;
+ if(p){body.append(node('p',statusLabel(p)));if(!finished(p)&&p.allowed_here)body.append(button(p.status==='registered'?'Commencer':'Reprendre',()=>launch(p)));else if(finished(p))body.append(node('p',describeResult(p)));return;}
+ const join=button('Commencer',async()=>{
+  if(joining)return;joining=true;join.disabled=true;const id=currentIdentity();const date=d.date;let toStart=null;
   try{
    const r=await API.dailyJoin(date);
    if(currentIdentity()!==id)return;
    revision++;const own=r.participation,items=[own,...(data?.participations||[]).filter(x=>x.date!==date)];
    save({...data,definition:data?.definition||d,participation:data?.definition?.date===date?own:data?.participation||null,participations:items});
-   renderHome();renderDialog();
-  }catch(e){if(dialog?.open){const status=dialog.querySelector('.daily-status');if(status)status.textContent=e.message;}join.disabled=false;}finally{joining=false;}
+   renderHome();renderDialog();toStart=own;
+  }catch(e){if(dialog?.open){const status=dialog.querySelector('.daily-status');if(status)status.textContent=e.message;}join.disabled=false;}finally{joining=false;if(toStart)launch(toStart);}
  });
- body.append(node('p','TEST 6.1 : inscription unique sur cet appareil, sans lancer le chronomètre.'),join);
+ body.append(node('p','Une seule participation, sur cet appareil. Tu peux reprendre le défi plus tard.'),join);
 }
 function open(which){
  currentIdentity();if(dialog?.open)return;view=which;
@@ -92,8 +115,8 @@ function open(which){
 function init(){
  if(ready)return;ready=true;
  $('home-daily').onclick=()=>open('today');$('home-daily-history').onclick=()=>open('history');
- for(const e of ['focus','online'])window.addEventListener(e,schedule);document.addEventListener('visibilitychange',schedule);
+ for(const e of ['focus','online'])window.addEventListener(e,()=>{schedule();flush()});document.addEventListener('visibilitychange',schedule);
  setInterval(schedule,60000);schedule();
 }
-window.CogitDaily={init,onHome:schedule,refresh};
+window.CogitDaily={init,onHome:schedule,refresh,localChanged,started,flush,dialogOpen:()=>!!dialog?.open};
 })();

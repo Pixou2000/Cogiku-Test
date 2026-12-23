@@ -1,0 +1,37 @@
+Cogiku — V2.6.3 TEST 6.2
+Jeu du défi : durée cumulée, pénalités, sauvegarde et résultat définitif privé.
+Suite (TEST 6.3) : continuation hors défi ; TEST 7 : classement.
+
+1. Serveur TEST : remplacer le script par Cogiku_Statistiques_V2.6.3_TEST6.2.txt.
+   Exécuter initialiserResultatsDefisV263TEST puis testerResultatsDefisV263TEST.
+   Attendu : 12 contrôles réussis, aucune donnée réelle modifiée.
+   Garder Defis_journaliers, Participations_defis et tous les autres onglets.
+   Déployer > Gérer les déploiements > modifier le déploiement Web existant
+   > Nouvelle version > Déployer. Conserver la même URL TEST.
+2. GitHub Cogiku-Test : remplacer index.html, statistics.js, partages.js,
+   partages-campagnes.js, sw.js, defis.js et ajouter defis-jeu.js (7 fichiers).
+   Ne pas modifier le dépôt de production.
+3. Recharger : le bandeau doit afficher Version 2.6.3 TEST 6.2.
+   Défi du jour > Commencer (les inscriptions du TEST 6.1 sont conservées).
+   Vérifier : grille de départ commune, mode Normal, chrono du défi.
+   Faire une erreur : perte de cœur et +15 s au chrono du défi.
+   Remplir quelques cases, revenir à l'accueil et reprendre après une pause :
+   mêmes cases, coeurs, aides et temps cumulé (sans la pause).
+   Recharger l'application, puis reprendre. Le défi doit rester jouable hors
+   ligne sur l'appareil déjà inscrit et ayant chargé les grilles une première fois.
+4. Si souhaité, passer à la grille suivante ou épuiser la réserve de coeurs :
+   la relance conserve le temps et les pénalités de la tentative perdue.
+   Un défi commencé ne peut pas être recommencé après effacement du stockage local.
+5. Pour contrôler le résultat : attendre la limite de 20 min de chrono cumulé,
+   ou choisir Terminer le défi (fin définitive anticipée). Score = grilles
+   terminées + fraction de cases entièrement correctes dans la grille suivante.
+   Si les 7 grilles sont terminées à temps, le temps retenu inclut les pénalités.
+   Le bouton Défi du jour devient grisé ; Mes défis affiche le résultat.
+   Une seule ligne par participation dans Resultats_defis ; l'envoi hors ligne
+   est mis en attente et doit reprendre automatiquement à la reconnexion.
+   Ces essais consomment la participation du profil pour cette date TEST.
+6. La sauvegarde et les résultats du défi sont séparés des campagnes classiques.
+   La solution, le partage et l'export de la grille du défi sont indisponibles.
+   Les contrôles automatisés serveur, client et moteur (temps/DOM simulés)
+   sont réussis. L'essai réel dans le navigateur local n'a pas pu démarrer :
+   son binaire est absent. Le test manuel sur ton navigateur est indispensable.
