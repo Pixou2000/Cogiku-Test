@@ -124,11 +124,16 @@ async function loadRanking(){
  }catch(e){if(!active())return;rankState={error:e.message}}
  if(active())renderDialog();
 }
+function rankScoreTime(r){
+ const sec=Math.floor(r.effective_time_ms/1000);
+ const time=Number.isFinite(sec)?Math.floor(sec/60)+"'"+String(sec%60).padStart(2,'0')+'"':'—';
+ return window.CogitDailyGame.score(r)+' pts / '+time;
+}
 function renderRanking(body){
  if(rankState?.loading||!rankState){body.append(node('p','Chargement du classement…'));return;}
  if(rankState.error){body.append(node('p',rankState.error),button('Réessayer',loadRanking));return;}
  const r=rankState.result;body.append(node('p',r.total+' joueur(s) classé(s)'),button('Actualiser',loadRanking));
- body.append(table(['Rang','Joueur','Score / temps final','Temps de jeu','Erreurs','Pénalités','Aides'],r.ranking.map(x=>({mine:x.mine,values:[x.rank,x.pseudo,x.completed_grids===7?duration(x.effective_time_ms,true):window.CogitDailyGame.score(x),duration(x.play_time_ms),x.errors,duration(x.errors*r.error_penalty_ms),x.aids]}))));
+ body.append(table(['Rang','Joueur','Score / temps final','Temps de jeu','Erreurs','Pénalités','Aides'],r.ranking.map(x=>({mine:x.mine,values:[x.rank,x.pseudo,rankScoreTime(x),duration(x.play_time_ms),x.errors,duration(x.errors*r.error_penalty_ms),x.aids]}))));
 }
 function continuationAction(row,p){
  if(!p.allowed_here||!p.run_id||!p.result||p.result.reason==='completed')return;

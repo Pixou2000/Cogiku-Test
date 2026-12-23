@@ -1,0 +1,3 @@
+Cogiku 2.6.3 TEST 7.1 — affichage du classement.
+Prérequis : TEST 7 déployé. Remplacer les cinq fichiers dans Cogiku-Test et conserver les autres.
+Aucun changement serveur. Score et temps final pénalisé affichés ensemble (secondes entières). Score et classement inchangés.
