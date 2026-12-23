@@ -1,0 +1,42 @@
+Cogiku — V2.6.3 TEST 6.3
+Compte à rebours et poursuite d'un défi hors classement.
+
+Serveur TEST : aucune modification. Conserver le serveur TEST 6.2.1.
+Remplacer les six fichiers du ZIP dans le dépôt GitHub Cogiku-Test.
+Ne pas supprimer les autres fichiers et bibliothèques. Le LISEZ-MOI
+n'est pas à charger. Ne pas modifier le dépôt de production.
+Recharger l'application : bandeau Version 2.6.3 TEST 6.3.
+
+1. Défi journalier : le chrono indique le temps restant sur les 20 min.
+   Il compte le temps de jeu, déduit 15 secondes à chaque erreur et
+   devient rouge quand il reste 2 minutes ou moins. Il conserve les
+   mêmes règles de pause et de reprise. Le score reste celui du TEST 6.2.1.
+2. À la fin du défi incomplet, bouton Poursuivre la campagne.
+   Le même bouton apparaît dans Mes défis pour les défis déjà terminés
+   sur l'appareil d'origine (y compris les tests déjà effectués).
+   Par exemple, avec Test2, score 3.56 déjà enregistré.
+   Vérifier que la quatrième grille conserve exactement les valeurs,
+   candidats, cœurs, aides et le temps de jeu réel.
+3. En poursuite, chrono normal de campagne, sans limite de temps et
+   sans nouvelle pénalité de 15 s. Les erreurs coûtent toujours un cœur.
+   Revenir à l'accueil puis Mes défis > Reprendre la campagne.
+   Cette sauvegarde reste sur l'appareil du défi et ne monopolise pas
+   l'emplacement de la campagne longue ordinaire. Le score du défi
+   enregistré auparavant ne change jamais. Les transferts et l'affichage
+   de la solution restent indisponibles pendant cette poursuite.
+4. Si les sept grilles sont terminées, la campagne entière est ajoutée
+   une seule fois à Mes campagnes, en mode Normal (nom Campagne du défi
+   du JJ/MM/AAAA), avec ses temps de jeu réels, aides et erreurs.
+   Les parties de la campagne sont ajoutées à l'historique normal,
+   et aux statistiques classiques si le joueur a donné son accord.
+   Une poursuite abandonnée est enregistrée comme campagne abandonnée.
+   Le score du défi reste distinct. Il ne peut pas être rejoué.
+5. Le compteur à rebours est à tester avec un profil dont le défi n'est
+   pas terminé, ou le défi du lendemain.
+
+Validation : 17 contrôles du moteur avec temps et DOM simulés dont
+le nouveau chrono, la reprise, l'immuabilité du résultat, la présence
+d'une autre campagne longue et l'enregistrement sans doublon.
+8 contrôles simulés du menu des défis, anciens tests de non-régression OK.
+Le parcours réel sur le navigateur de Christophe reste à vérifier.
+Aucune modification de la production ou du serveur réalisée.
