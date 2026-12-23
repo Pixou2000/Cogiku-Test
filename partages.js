@@ -4,6 +4,7 @@ const SYNC_TEST='https://script.google.com/macros/s/AKfycbwOto0_S2SCt5LI5edHhs0R
 const VERSION='2.6.3 TEST 1';
 const UUID=/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 const TOKEN=/^[0-9a-f]{64}$/;
+const measurements=[];
 function auth(){
   const storage=window.CogitProfiles.storage;
   const cfg=JSON.parse(storage.getItem('cogiku_sync_v1')||'{}');
@@ -19,6 +20,7 @@ function auth(){
 async function call(action,data={}){
   if(!navigator.onLine)throw Error('Connexion Internet nécessaire pour les partages.');
   const ident=auth(),c=new AbortController(),timer=setTimeout(()=>c.abort(),30000);
+  const start=Date.now();let info=null,ok=false;
   try{
     const response=await fetch(SERVER,{method:'POST',credentials:'omit',headers:{'Content-Type':'text/plain;charset=UTF-8'},
       body:JSON.stringify({...data,action,auth:ident}),signal:c.signal});
@@ -26,12 +28,13 @@ async function call(action,data={}){
     let reply;try{reply=await response.json()}catch{throw Error('Réponse serveur illisible. Vérifier le déploiement Apps Script TEST.')}
     if(!reply.success)throw Error(reply.message||'Requête refusée.');
     if(reply.test_mode!==true||reply.sharing_version!==VERSION)throw Error('Version du serveur partage TEST incompatible.');
-    return reply;
-  }finally{clearTimeout(timer)}
+    info=reply.server_timing_ms||null;ok=true;return reply;
+  }finally{clearTimeout(timer);measurements.push({action,total_ms:Date.now()-start,ok,...(info?{server:info}:{})});if(measurements.length>50)measurements.shift()}
 }
 // Interface commune pour les prochaines étapes. Aucun envoi de partie automatique dans TEST 1.
 window.CogitPartages=Object.freeze({
   playerId:()=>auth().player,
+  timings:()=>measurements.map(r=>({...r, ...(r.server?{server:{...r.server}}:{})})),
   status:()=>call('share_status'),
   create:data=>call('share_create',data),
   info:share_id=>call('share_info',{share_id}),

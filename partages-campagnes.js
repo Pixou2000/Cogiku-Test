@@ -13,6 +13,8 @@ const iso=t=>new Date(t).toISOString();
 const validMeta=m=>!!m&&goodId(m.gameId)&&number(m.wallMs)&&Number.isFinite(Date.parse(m.finishedAt));
 let adapter=null,dialog=null,flushing=null;const inflight=new Map();
 const ACK='cogiku_campaign_share_ack_v1';
+const matrices=new Map();let matrixIdentity=null;
+const matrixActor=()=>API.dailyIdentity?API.dailyIdentity():API.playerId();
 const storage=()=>window.CogitProfiles.storage;
 const key=(r,run='',step='')=>[API.playerId(),r.id,run,step].join(':');
 function readAck(){try{return JSON.parse(storage().getItem(ACK)||'{}')||{}}catch{return {}}}
@@ -188,30 +190,38 @@ function renderMatrix(cur,reply,target){
  if(allowed.size<cur.ref.ids.length)target.append(node('p','Les résultats des grilles non résolues restent masqués.'));
  if(!cols.some(c=>c.player!==own))target.append(node('p','Aucun autre résultat pour le moment.'));
 }
-async function loadMatrix(c,target){
- target.replaceChildren(node('p','Chargement des résultats…'));
+async function loadMatrix(c,target,status){
  try{
   const cur=scope(c);if(!cur)throw Error('Partage indisponible.');
-  const steps=cur.ref.ids.map((_,i)=>i+1).filter(i=>canCompare(cur,i-1));
-  if(!steps.length){target.replaceChildren(node('p','Disponible quand la grille sera terminée.'));return;}
+  const actor=matrixActor();if(matrixIdentity!==actor){matrices.clear();matrixIdentity=actor;}
+  const steps=cur.ref.ids.map((_,i)=>i+1).filter(i=>canCompare(cur,i-1)),summary=canSummary(cur);
+  if(!steps.length){target.replaceChildren(node('p','Disponible quand la grille sera terminée.'));status.textContent='';return;}
+  // Cache mémoire strictement limité à la même identité et à la même
+  // sélection de grilles autorisées localement (y compris lors d'un rejeu).
+  const cacheKey=JSON.stringify([cur.ref.id,cur.runs.map(run=>run.id).sort(),steps,summary]),cached=matrices.get(cacheKey);
+  const active=()=>{if(!target.isConnected)return false;let same=false;try{same=matrixActor()===actor}catch{}if(!same){status.textContent='';target.replaceChildren(node('p','Profil modifié. Rouvre la comparaison.'));}return same;};
+  if(cached){renderMatrix(cur,cached,target);status.textContent=navigator.onLine?'Actualisation des derniers résultats consultés…':'Derniers résultats consultés · hors connexion';}
+  else {target.replaceChildren(node('p','Chargement des résultats…'));status.textContent='';}
+  if(!navigator.onLine){if(!cached)throw Error('Connexion Internet nécessaire pour comparer les résultats.');return;}
   for(const run of cur.runs){
    const last=steps.filter(i=>completeThrough(run,cur.ref,i-1)).at(-1);
    if(last)await submitRun(run,cur.ref,last);
    if(summaryPayload(run,cur.ref))await submitSummary(run,cur.ref);
+   if(!active())return;
   }
-  // One comparison request for all visible metrics, once pending local uploads are confirmed.
-  const reply=await API.compareMatrix(cur.ref.id,steps,canSummary(cur));
+  const reply=await API.compareMatrix(cur.ref.id,steps,summary);if(!active())return;
   if(!Array.isArray(reply.available_steps)||!Array.isArray(reply.results)||!Array.isArray(reply.summaries))throw Error('Réponse de comparaison incomplète.');
-  renderMatrix(cur,reply,target);
- }catch(e){target.replaceChildren(node('p','Comparaison indisponible : '+e.message))}
+  matrices.delete(cacheKey);matrices.set(cacheKey,reply);if(matrices.size>12)matrices.delete(matrices.keys().next().value);
+  status.textContent='';renderMatrix(cur,reply,target);
+ }catch(e){matrices.clear();status.textContent='';target.replaceChildren(node('p','Comparaison indisponible : '+e.message))}
 }
 function compare(c){
  const s=scope(c);if(!s)return;
  const area=open('Résultats de la campagne '+s.ref.name);dialog.className+=' campaign-matrix-dialog';
- const target=node('div'),refresh=button('Actualiser',()=>reload());
- const toolbar=node('div');toolbar.className='campaign-matrix-toolbar';toolbar.append(refresh);area.append(toolbar,target);
+ const target=node('div'),refresh=button('Actualiser',()=>reload()),status=statusNode();
+ const toolbar=node('div');toolbar.className='campaign-matrix-toolbar';toolbar.append(refresh);area.append(toolbar,status,target);
  let busy=false;
- async function reload(){if(busy)return;busy=true;refresh.disabled=true;try{await loadMatrix(c,target)}finally{busy=false;refresh.disabled=false}}
+ async function reload(){if(busy)return;busy=true;refresh.disabled=true;try{await loadMatrix(c,target,status)}finally{busy=false;refresh.disabled=false}}
  reload();
 }
 function actions(c,short=false,comparisonOnly=false){

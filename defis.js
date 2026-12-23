@@ -1,6 +1,7 @@
 (()=>{'use strict';
 const API=window.CogitPartages,KEY='cogiku_daily_menu_v1';
 let ready=false,actor=null,data=null,inflight=null,scheduled=null,lastPoll=0,dialog=null,view='today',joining=false,revision=0,sending=null,selectedDate=null,returnView='history',rankState=null,rankSeq=0;
+const rankCache=new Map();
 const $=id=>document.getElementById(id);
 const node=(tag,t)=>{const n=document.createElement(tag);if(t!==undefined)n.textContent=t;return n};
 const button=(t,fn)=>{const b=node('button',t);b.type='button';b.onclick=fn;return b};
@@ -9,7 +10,7 @@ const labelDate=date=>date.split('-').reverse().join('/');
 function currentIdentity(){
  let id=null;try{id=API.dailyIdentity()}catch{}
  if(id!==actor){
-  actor=id;data=null;inflight=null;lastPoll=0;revision++;
+  actor=id;data=null;inflight=null;lastPoll=0;revision++;rankCache.clear();
   if(dialog?.open)dialog.close();
   if(id)try{const saved=JSON.parse(window.CogitProfiles.storage.getItem(KEY)||'null');if(saved?.identity===id&&valid(saved.data))data=withLocal(saved.data)}catch{}
  }
@@ -49,13 +50,13 @@ function refresh(force=false){
  if(inflight)return inflight;
  if(!force&&lastPoll&&Date.now()-lastPoll<60000&&today())return Promise.resolve();
  lastPoll=Date.now();const rev=revision;
- const task=(async()=>{const r=await API.dailyMy();if(currentIdentity()!==id||rev!==revision)return;if(!valid(r))throw Error('Défi indisponible.');save(r);renderHome();renderDialog();flush()})().finally(()=>{if(task===inflight)inflight=null});
+ const task=(async()=>{const r=await API.dailyMy();if(currentIdentity()!==id||rev!==revision)return;if(!valid(r))throw Error('Défi indisponible.');save(r);renderHome();renderDialog();flush()})().catch(e=>{if(task===inflight)lastPoll=0;throw e}).finally(()=>{if(task===inflight)inflight=null});
  inflight=task;return task;
 }
 function schedule(){
  if(!ready)return;currentIdentity();renderHome();
  if(!home()||!navigator.onLine||scheduled!==null)return;
- scheduled=setTimeout(()=>{scheduled=null;if(!document.querySelector('dialog[open]'))refresh().catch(e=>console.warn('Défi journalier',e.message))},2500);
+ scheduled=setTimeout(()=>{scheduled=null;if(!document.querySelector('dialog[open]'))refresh().catch(e=>console.warn('Défi journalier',e.message))},350);
 }
 function localChanged(){currentIdentity();if(data)save(data);renderHome();renderDialog();}
 function started(id){if(!data)return;const items=data.participations.map(p=>p.run_id===id?{...p,status:'in_progress'}:p);save({...data,participations:items});renderHome()}
@@ -116,19 +117,23 @@ async function loadRanking(){
  const id=currentIdentity(),date=selectedDate,d=dialog,seq=++rankSeq;
  const active=()=>dialog===d&&d?.open&&currentIdentity()===id&&selectedDate===date&&view==='ranking'&&seq===rankSeq;
  if(!active())return;
- rankState={loading:true};renderDialog();
+ if(!ownResult(date)){rankState={error:'Classement disponible après avoir terminé le défi.'};renderDialog();return;}
+ const cached=rankCache.get(date);
+ rankState={loading:true,...(cached?{result:cached}:{})};renderDialog();
+ if(!navigator.onLine){rankState=cached?{result:cached,offline:true}:{error:'Connexion Internet nécessaire pour obtenir le classement.'};renderDialog();return;}
  try{
-  if(!ownResult(date))throw Error('Classement disponible après avoir terminé le défi.');
   await flush();if(!active())return;
-  const r=await API.dailyRanking(date);if(!active())return;rankState={result:r};
- }catch(e){if(!active())return;rankState={error:e.message}}
+  const r=await API.dailyRanking(date);if(!active())return;
+  rankCache.delete(date);rankCache.set(date,r);if(rankCache.size>12)rankCache.delete(rankCache.keys().next().value);
+  rankState={result:r};
+ }catch(e){if(!active())return;rankCache.delete(date);rankState={error:e.message}}
  if(active())renderDialog();
 }
 function rankScoreTime(r){return window.CogitDailyGame.score(r)+' pts / '+duration(r.effective_time_ms)}
 function renderRanking(body){
- if(rankState?.loading||!rankState){body.append(node('p','Chargement du classement…'));return;}
+ if(!rankState||rankState.loading&&!rankState.result){body.append(node('p','Chargement du classement…'));return;}
  if(rankState.error){body.append(node('p',rankState.error),button('Réessayer',loadRanking));return;}
- const r=rankState.result;body.append(node('p',r.total+' joueur(s) classé(s)'),button('Actualiser',loadRanking));
+ const r=rankState.result;body.append(node('p',r.total+' joueur(s) classé(s)'));const reload=button('Actualiser',loadRanking);reload.disabled=!!rankState.loading;body.append(reload);if(rankState.loading||rankState.offline)body.append(node('p',rankState.loading?'Actualisation du dernier classement consulté…':'Dernier classement consulté · hors connexion'));
  body.append(table(['Rang','Joueur','Score / temps final','Temps de jeu','Pénalités','Aides'],r.ranking.map(x=>({mine:x.mine,values:[x.rank,x.pseudo,rankScoreTime(x),duration(x.play_time_ms),duration(x.errors*r.error_penalty_ms),x.aids]}))));
 }
 function continuationAction(row,p){
@@ -143,6 +148,7 @@ function continuationAction(row,p){
 function renderDialog(){
  if(!dialog?.open)return;
  const body=dialog.querySelector('.daily-content');if(!body)return;body.replaceChildren();
+ dialog.className='grid-share-dialog'+(view==='history'?' daily-history-dialog':'');
  const title=dialog.querySelector('.daily-title');if(title)title.textContent=view==='history'?'Mes défis':view==='details'?'Détails du défi du '+labelDate(selectedDate):view==='ranking'?'Classement du '+labelDate(selectedDate):'Défi du jour';
  if(view==='details'||view==='ranking'){body.append(button(returnView==='today'?'← Défi du jour':'← Mes défis',back));if(view==='details')renderDetails(body,ownResult(selectedDate));else renderRanking(body);return;}
  if(view==='history'){
@@ -150,8 +156,9 @@ function renderDialog(){
   if(!items.length){body.append(node('p','Aucun défi commencé.'));return;}
   for(const p of items){
    const row=node('div');row.className='daily-test-row';
-   row.append(node('strong','Défi du '+labelDate(p.date)),node('p',statusLabel(p)||'Inscription enregistrée'));
-   if(finished(p)){const r=describeResult(p);if(r)row.append(node('p',r));resultActions(row,p);continuationAction(row,p);}
+   const status=node('p',statusLabel(p)||'Inscription enregistrée');status.hidden=finished(p)&&!!p.result&&!p.pending;
+   row.append(node('strong','Défi du '+labelDate(p.date)),status);
+   if(finished(p)){if(p.result){const score=node('p',rankScoreTime({...p.result,effective_time_ms:effective(p)}));score.className='daily-history-score';row.append(score);}resultActions(row,p);continuationAction(row,p);}
    else if(p.allowed_here)row.append(button(p.status==='registered'?'Commencer':'Reprendre',()=>launch(p)));
    body.append(row);
   }
@@ -180,7 +187,7 @@ function open(which,date=null){
  const body=node('div');body.className='daily-content';const status=node('p','');status.className='daily-status';status.setAttribute('role','status');
  const close=button('Fermer',()=>d.close());d.append(body,status,close);
  document.body.append(d);d.addEventListener('close',()=>{d.remove();if(dialog===d){dialog=null;rankSeq++}});d.showModal();renderDialog();if(which==='ranking')loadRanking();
- if(navigator.onLine)refresh(true).catch(e=>{if(dialog===d)status.textContent=e.message;});
+ if(navigator.onLine&&which!=='ranking')refresh(false).catch(e=>{if(dialog===d)status.textContent=e.message;});
 }
 function init(){
  if(ready)return;ready=true;

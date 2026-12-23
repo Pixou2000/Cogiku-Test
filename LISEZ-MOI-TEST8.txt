@@ -1,0 +1,8 @@
+Cogiku V2.6.3 TEST 8
+1. Avec le script serveur TEST 7 encore présent, ajouter le contenu de Migration_Catalogue_defis_TEST8.txt à la fin du script. Exécuter migrerCatalogueDefisV263TEST. Attendre la confirmation des 1000 campagnes.
+2. Remplacer TOUT le script (y compris la fonction temporaire) par Cogiku_Statistiques_V2.6.3_TEST8.txt. Exécuter testerPerformanceV263TEST : 8 contrôles.
+3. Déployer une nouvelle version du déploiement Web TEST existant, sans changer l'URL.
+4. Remplacer les 7 fichiers de ce ZIP dans Cogiku-Test, conserver les autres. Ne pas charger le fichier LISEZ-MOI.
+Les classements consultés sont gardés en mémoire pendant la session, pour la même identité, puis actualisés. Aucune modification du calcul des scores ou des droits de visibilité.
+Pour mesurer les temps après les tests, ouvrir la console puis taper :
+console.table(CogitPartages.timings().map(x=>({action:x.action,client_ms:x.total_ms,serveur_ms:x.server?.total,verrou_ms:x.server?.lock,traitement_ms:x.server?.processing})))

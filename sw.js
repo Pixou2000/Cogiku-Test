@@ -1,6 +1,6 @@
 const PREFIX = 'cogiku-test-';
-const CACHE_NAME = PREFIX + '2.6.3-test7.2';
-const ASSETS = ["./", "./index.html", "./statistics.js?v=2.6.3-test7.2", "./profiles.js?v=2.6.2-test7", "./sync.js?v=2.6.2-test1", "./partages.js?v=2.6.3-test7.2", "./partages-grilles.js?v=2.6.3-test7.2", "./partages-campagnes.js?v=2.6.3-test7.2", "./partages-notifications.js?v=2.6.3-test7.2", "./defis.js?v=2.6.3-test7.2", "./defis-jeu.js?v=2.6.3-test7.2", "./campagnes.json", "./manifest.webmanifest", "./cogiku-icon-192.png", "./cogiku-icon-512.png", "./grilles/2x3.json", "./grilles/3x3.json", "./grilles/3x4.json", "./grilles/4x4.json", "./grilles/4x5.json", "./grilles/5x5.json", "./grilles/5x6.json", "./grilles/3x2.json", "./grilles/4x3.json", "./grilles/5x4.json"];
+const CACHE_NAME = PREFIX + '2.6.3-test8';
+const ASSETS = ["./", "./index.html", "./statistics.js?v=2.6.3-test8", "./profiles.js?v=2.6.2-test7", "./sync.js?v=2.6.2-test1", "./partages.js?v=2.6.3-test8", "./partages-grilles.js?v=2.6.3-test8", "./partages-campagnes.js?v=2.6.3-test8", "./partages-notifications.js?v=2.6.3-test8", "./defis.js?v=2.6.3-test8", "./defis-jeu.js?v=2.6.3-test8", "./campagnes.json", "./manifest.webmanifest", "./cogiku-icon-192.png", "./cogiku-icon-512.png", "./grilles/2x3.json", "./grilles/3x3.json", "./grilles/3x4.json", "./grilles/4x4.json", "./grilles/4x5.json", "./grilles/5x5.json", "./grilles/5x6.json", "./grilles/3x2.json", "./grilles/4x3.json", "./grilles/5x4.json"];
 self.addEventListener('install', event => {
  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
@@ -12,6 +12,13 @@ self.addEventListener('fetch', event => {
  if (event.request.method !== 'GET' || !url.href.startsWith(self.registration.scope)) return;
  event.respondWith((async () => {
   const cache = await caches.open(CACHE_NAME);
+  // Bibliothèques immuables pour cette version du jeu, déjà préchargées.
+  // Une nouvelle version renouvelle le cache ; aucun résultat serveur n'est caché ici.
+  const path = url.href.slice(self.registration.scope.length);
+  if (/^(grilles\/\d+x\d+\.json|campagnes\.json)$/.test(path)) {
+    const cached = await cache.match(event.request);
+    if (cached) return cached;
+  }
   try { const response = await fetch(event.request); if (response.ok) await cache.put(event.request, response.clone()); return response; }
   catch (error) { const cached = await cache.match(event.request); if (cached) return cached; if (event.request.mode === 'navigate') { const page = await cache.match(new URL('index.html', self.registration.scope).href); if (page) return page; } throw error; }
  })());
