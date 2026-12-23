@@ -1,0 +1,27 @@
+Cogiku V2.6.3 TEST 6.3.1
+Correctif : affichage des poursuites de défis dans les campagnes en cours.
+
+Remplacer les quatre fichiers du ZIP dans GitHub Cogiku-Test.
+Ne pas supprimer les autres fichiers. Le LISEZ-MOI n'est pas nécessaire
+sur GitHub. Pas de modification serveur : conserver TEST 6.2.1.
+Vérifier le bandeau 2.6.3 TEST 6.3.1.
+
+Sur Test2, après retour à l'accueil, ouvrir Campagne :
+- Démarrer ou reprendre : une ligne Défi supplémentaire affiche
+  la poursuite, sa progression et le bouton Reprendre.
+- Mes campagnes > En cours : même campagne en mode Normal,
+  avec détail de campagne, Reprendre et Abandonner.
+- Les filtres Longue, Normal et Non partagées incluent la poursuite.
+- La campagne longue classique garde sa propre ligne et son état.
+- Mes défis affiche toujours le score 3.56.
+- Ne pas abandonner la poursuite Test2 si tu comptes la terminer.
+  Après la septième grille, la campagne quitte En cours et apparaît
+  dans Terminées, une seule fois.
+Les sauvegardes locales existantes sont conservées. Les poursuites
+restent sur l'appareil d'origine jusqu'à leur enregistrement final ;
+elles ne partagent pas le créneau de campagne longue.
+
+Validation : 17 contrôles du menu campagne, 18 du moteur du défi,
+8 du menu du défi, et tests de non-régression. Tests avec DOM et temps
+simulés ; contrôle réel à faire sur ton navigateur.
+Aucune modification de la production ni des résultats existants.

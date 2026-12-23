@@ -13,6 +13,10 @@ function entries(){return Object.values(store())}
 const CONT_KEY='cogiku_daily_continuations_v1';
 function continuations(){const v=JSON.parse(storage().getItem(CONT_KEY)||'{}');if(!v||typeof v!=='object'||Array.isArray(v))throw Error('Sauvegardes de poursuite invalides.');return v}
 function continuation(id){return continuations()[id]||null}
+function activeContinuations(identity){
+ if(!identity)return [];
+ return Object.values(continuations()).filter(c=>!c.end&&c.dailyContinuation?.identity===identity&&Array.isArray(c.grids)&&Array.isArray(c.results)).sort((a,b)=>String(b.dailyContinuation.date).localeCompare(String(a.dailyContinuation.date)));
+}
 function putContinuation(c){
  const source=get(c.id),meta=c.dailyContinuation;
  if(!source?.daily?.result||!meta||meta.identity!==source.daily.identity||source.daily.result.reason==='completed')throw Error('Poursuite non autorisée.');
@@ -25,7 +29,7 @@ function makeContinuation(source){
  const c=clone(source),d=c.daily;
  c.dailyContinuation={date:d.date,identity:d.identity,games:clone(d.games||[])};
  c.name='Campagne du défi du '+d.date.split('-').reverse().join('/');
- c.definitionId=c.id;c.appVersion='2.6.3 TEST 6.3';delete c.daily;delete c.end;
+ c.definitionId=c.id;c.appVersion='2.6.3 TEST 6.3.1';delete c.daily;delete c.end;
  if(c.current){
   const cur=c.current;
   // Une dernière erreur peut faire expirer le défi avant le traitement de la
@@ -83,5 +87,5 @@ async function acquire(id){
 }
 function release(){const fn=unlock;unlock=null;heldId=null;leaseOwner=null;leaseKey=null;if(fn)fn()}
 function held(id){if(heldId!==id)return false;if(!leaseKey)return true;try{return JSON.parse(storage().getItem(leaseKey)||'null')?.owner===leaseOwner}catch{return false}}
-window.CogitDailyGame={get,put,entries,continuation,putContinuation,makeContinuation,remaining,totals,effective,result,score,acquire,release,held};
+window.CogitDailyGame={get,put,entries,continuation,activeContinuations,putContinuation,makeContinuation,remaining,totals,effective,result,score,acquire,release,held};
 })();
