@@ -1,6 +1,6 @@
 (()=>{'use strict';
 const API=window.CogitPartages,KEY='cogiku_daily_menu_v1';
-let ready=false,actor=null,data=null,inflight=null,scheduled=null,lastPoll=0,dialog=null,view='today',joining=false,revision=0,sending=null;
+let ready=false,actor=null,data=null,inflight=null,scheduled=null,lastPoll=0,dialog=null,view='today',joining=false,revision=0,sending=null,selectedDate=null,returnView='history',rankState=null,rankSeq=0;
 const $=id=>document.getElementById(id);
 const node=(tag,t)=>{const n=document.createElement(tag);if(t!==undefined)n.textContent=t;return n};
 const button=(t,fn)=>{const b=node('button',t);b.type='button';b.onclick=fn;return b};
@@ -71,7 +71,65 @@ function launch(p){
  if(joining)return;joining=true;if(status)status.textContent='Chargement des grilles…';
  window.CDLDailyLaunch(p).then(()=>{if(dialog===d)d.close()}).catch(e=>{if(status)status.textContent=e.message;else alert(e.message)}).finally(()=>{joining=false});
 }
-function describeResult(p){const r=p.result;if(!r)return '';if(r.reason==='completed'){const sec=Math.floor((r.effective_time_ms??(r.play_time_ms+(r.errors||0)*(p.definition?.error_penalty_ms||15000)))/1000);return 'Temps : '+Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');}return 'Score : '+window.CogitDailyGame.score(r);}
+function penalty(p){return p.definition?.error_penalty_ms||p.error_penalty_ms||15000}
+function duration(ms,precise=false){if(!Number.isFinite(ms))return '—';ms=Math.max(0,Math.round(ms));const sec=Math.floor(ms/1000);return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')+(precise?'.'+String(ms%1000).padStart(3,'0'):'')}
+function effective(p){const r=p.result;return r.effective_time_ms??Math.min(1200000,r.play_time_ms+r.errors*penalty(p))}
+function describeResult(p){const r=p.result;if(!r)return '';return r.reason==='completed'?'Temps : '+duration(effective(p),true):'Score : '+window.CogitDailyGame.score(r)}
+function ownResult(date){
+ const p=data?.participations?.find(x=>x.date===date&&finished(x)&&x.result);
+ if(p)return p;
+ try{const c=window.CogitDailyGame.entries().find(x=>x.daily?.identity===actor&&x.daily.date===date&&x.daily.result);if(c)return {date,status:'finished',run_id:c.id,allowed_here:true,result:c.daily.serverResult||c.daily.result,error_penalty_ms:c.daily.error_penalty_ms,pending:!c.daily.sent}}catch{}
+ return null;
+}
+function table(headers,rows){
+ const wrap=node('div');wrap.className='records-table';const t=node('table'),head=node('thead'),h=node('tr'),body=node('tbody');
+ for(const label of headers)h.append(node('th',label));head.append(h);t.append(head,body);
+ for(const row of rows){const tr=node('tr');if(row.mine)tr.className='daily-rank-own';for(const val of row.values)tr.append(node('td',String(val??'—')));body.append(tr)}
+ wrap.append(t);return wrap;
+}
+function progress(r){return r.total_cells?Math.round(100*r.filled_cells/r.total_cells)+' %':'—'}
+function renderDetails(body,p){
+ if(!p){body.append(node('p','Détails disponibles après avoir terminé le défi.'));return;}
+ const r=p.result;
+ body.append(node('strong',describeResult(p)),table(['Performance','Résultat'],[
+ ['Grilles terminées',r.completed_grids+' / 7'],['Progression comptabilisée sur la grille suivante',progress(r)],['Temps de jeu',duration(r.play_time_ms)],['Erreurs',r.errors],['Pénalités',duration(r.errors*penalty(p))],['Aides',r.aids],['Temps comptabilisé',duration(effective(p),r.reason==='completed')]
+ ].map(values=>({values}))));
+ let c;try{c=p.run_id&&window.CogitDailyGame.get(p.run_id)}catch{}
+ if(!c?.daily?.result||c.daily.identity!==actor||!Array.isArray(c.results)){body.append(node('p','Le détail grille par grille est disponible sur l’appareil utilisé pour ce défi.'));return;}
+ const sums=k=>c.results.reduce((n,x)=>n+(x[k]||0),0),rows=c.results.map((x,i)=>({values:[i+1,'Terminée',duration(x.time),x.errors||0,x.aids||0]}));
+ if(r.completed_grids<7){
+  const time=Math.max(0,r.play_time_ms-sums('time')),errors=Math.max(0,r.errors-sums('errors')),aids=Math.max(0,r.aids-sums('aids'));
+  if(time||errors||aids||r.filled_cells||c.current)rows.push({values:[r.completed_grids+1,progress(r),duration(time),errors,aids]});
+ }
+ if(rows.length){body.append(node('h3','Grille par grille'),table(['Grille','Progression','Temps de jeu','Erreurs','Aides'],rows));}
+}
+function selectResult(which,date){
+ rankSeq++;selectedDate=date;returnView=view==='today'?'today':'history';view=which;rankState=null;renderDialog();if(which==='ranking')loadRanking();
+}
+function back(){rankSeq++;view=returnView;selectedDate=null;rankState=null;renderDialog()}
+function resultActions(row,p){
+ if(!p.result)return;
+ const actions=node('div');actions.className='daily-result-actions';
+ actions.append(button('Détails',()=>selectResult('details',p.date)),button('Classement',()=>selectResult('ranking',p.date)));row.append(actions);
+}
+async function loadRanking(){
+ const id=currentIdentity(),date=selectedDate,d=dialog,seq=++rankSeq;
+ const active=()=>dialog===d&&d?.open&&currentIdentity()===id&&selectedDate===date&&view==='ranking'&&seq===rankSeq;
+ if(!active())return;
+ rankState={loading:true};renderDialog();
+ try{
+  if(!ownResult(date))throw Error('Classement disponible après avoir terminé le défi.');
+  await flush();if(!active())return;
+  const r=await API.dailyRanking(date);if(!active())return;rankState={result:r};
+ }catch(e){if(!active())return;rankState={error:e.message}}
+ if(active())renderDialog();
+}
+function renderRanking(body){
+ if(rankState?.loading||!rankState){body.append(node('p','Chargement du classement…'));return;}
+ if(rankState.error){body.append(node('p',rankState.error),button('Réessayer',loadRanking));return;}
+ const r=rankState.result;body.append(node('p',r.total+' joueur(s) classé(s)'),button('Actualiser',loadRanking));
+ body.append(table(['Rang','Joueur','Score / temps final','Temps de jeu','Erreurs','Pénalités','Aides'],r.ranking.map(x=>({mine:x.mine,values:[x.rank,x.pseudo,x.completed_grids===7?duration(x.effective_time_ms,true):window.CogitDailyGame.score(x),duration(x.play_time_ms),x.errors,duration(x.errors*r.error_penalty_ms),x.aids]}))));
+}
 function continuationAction(row,p){
  if(!p.allowed_here||!p.run_id||!p.result||p.result.reason==='completed')return;
  const G=window.CogitDailyGame,source=G.get?.(p.run_id);
@@ -84,13 +142,15 @@ function continuationAction(row,p){
 function renderDialog(){
  if(!dialog?.open)return;
  const body=dialog.querySelector('.daily-content');if(!body)return;body.replaceChildren();
+ const title=dialog.querySelector('.daily-title');if(title)title.textContent=view==='history'?'Mes défis':view==='details'?'Détails du défi du '+labelDate(selectedDate):view==='ranking'?'Classement du '+labelDate(selectedDate):'Défi du jour';
+ if(view==='details'||view==='ranking'){body.append(button(returnView==='today'?'← Défi du jour':'← Mes défis',back));if(view==='details')renderDetails(body,ownResult(selectedDate));else renderRanking(body);return;}
  if(view==='history'){
   const items=data?.participations||[];
   if(!items.length){body.append(node('p','Aucun défi commencé.'));return;}
   for(const p of items){
    const row=node('div');row.className='daily-test-row';
    row.append(node('strong','Défi du '+labelDate(p.date)),node('p',statusLabel(p)||'Inscription enregistrée'));
-   if(finished(p)){const r=describeResult(p);if(r)row.append(node('p',r));continuationAction(row,p);}
+   if(finished(p)){const r=describeResult(p);if(r)row.append(node('p',r));resultActions(row,p);continuationAction(row,p);}
    else if(p.allowed_here)row.append(button(p.status==='registered'?'Commencer':'Reprendre',()=>launch(p)));
    body.append(row);
   }
@@ -99,7 +159,7 @@ function renderDialog(){
  const t=today();if(!t){body.append(node('p',navigator.onLine?'Chargement du défi…':'Connexion Internet nécessaire pour découvrir le défi du jour.'));return;}
  const d=t.definition,p=t.participation;
  body.append(node('strong','Défi du '+labelDate(d.date)),node('p','7 grilles · Normal · 20 minutes'),node('p','Chaque erreur coûte un cœur et ajoute '+d.error_penalty_ms/1000+' secondes au chrono.'));
- if(p){body.append(node('p',statusLabel(p)));if(!finished(p)&&p.allowed_here)body.append(button(p.status==='registered'?'Commencer':'Reprendre',()=>launch(p)));else if(finished(p)){body.append(node('p',describeResult(p)));continuationAction(body,p);}return;}
+ if(p){body.append(node('p',statusLabel(p)));if(!finished(p)&&p.allowed_here)body.append(button(p.status==='registered'?'Commencer':'Reprendre',()=>launch(p)));else if(finished(p)){body.append(node('p',describeResult(p)));resultActions(body,p);continuationAction(body,p);}return;}
  const join=button('Commencer',async()=>{
   if(joining)return;joining=true;join.disabled=true;const id=currentIdentity();const date=d.date;let toStart=null;
   try{
@@ -112,13 +172,13 @@ function renderDialog(){
  });
  body.append(node('p','Une seule participation, sur cet appareil. Tu peux reprendre le défi plus tard.'),join);
 }
-function open(which){
- currentIdentity();if(dialog?.open)return;view=which;
+function open(which,date=null){
+ currentIdentity();if(dialog?.open)return;view=which;selectedDate=date;returnView='history';rankState=null;rankSeq++;
  const d=node('dialog');dialog=d;d.className='grid-share-dialog';
- d.append(node('h2',which==='history'?'Mes défis':'Défi du jour'));
+ const title=node('h2');title.className='daily-title';d.append(title);
  const body=node('div');body.className='daily-content';const status=node('p','');status.className='daily-status';status.setAttribute('role','status');
  const close=button('Fermer',()=>d.close());d.append(body,status,close);
- document.body.append(d);d.addEventListener('close',()=>{d.remove();if(dialog===d)dialog=null});d.showModal();renderDialog();
+ document.body.append(d);d.addEventListener('close',()=>{d.remove();if(dialog===d){dialog=null;rankSeq++}});d.showModal();renderDialog();if(which==='ranking')loadRanking();
  if(navigator.onLine)refresh(true).catch(e=>{if(dialog===d)status.textContent=e.message;});
 }
 function init(){
@@ -127,5 +187,5 @@ function init(){
  for(const e of ['focus','online'])window.addEventListener(e,()=>{schedule();flush()});document.addEventListener('visibilitychange',schedule);
  setInterval(schedule,60000);schedule();
 }
-window.CogitDaily={init,onHome:schedule,refresh,localChanged,started,flush,dialogOpen:()=>!!dialog?.open};
+window.CogitDaily={init,onHome:schedule,refresh,localChanged,started,flush,showRanking:date=>open('ranking',date),dialogOpen:()=>!!dialog?.open};
 })();

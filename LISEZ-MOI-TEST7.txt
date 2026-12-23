@@ -1,0 +1,12 @@
+Cogiku V2.6.3 — TEST 7
+Serveur TEST : remplacer le script par Cogiku_Statistiques_V2.6.3_TEST7.txt,
+exécuter testerClassementDefisV263TEST (13 contrôles), puis modifier le
+déploiement Web existant en sélectionnant Nouvelle version.
+GitHub Cogiku-Test : remplacer les six fichiers fournis, conserver le reste.
+Le zip est un correctif, pas une application complète.
+Dans Mes défis : Détails et Classement pour chaque défi terminé.
+Classement par date : score décroissant, ou temps pénalisé croissant pour les
+campagnes complètes. Ex æquo à score/temps égal.
+Les résultats existants sont conservés sans recalcul. Le détail grille par
+grille est local à l'appareil d'origine; le bilan et le classement sont
+accessibles aux appareils authentifiés du même joueur.
