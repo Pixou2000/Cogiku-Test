@@ -180,6 +180,11 @@ function renderRanking(body){
  if(!rankState||rankState.loading&&!rankState.result){body.append(node('p','Chargement du classement…'));return;}
  if(rankState.error){body.append(node('p',rankState.error),button('Réessayer',loadRanking));return;}
  const r=rankState.result;body.append(node('p',r.total+' joueur(s) classé(s)'));const reload=button('Actualiser',loadRanking);reload.disabled=!!rankState.loading;const controls=node('div');controls.className='daily-ranking-controls';controls.append(reload,button(rankComparison?'Classement':'Comparaison par grille',()=>{rankComparison=!rankComparison;renderDialog()}));body.append(controls);if(rankState.loading||rankState.offline)body.append(node('p',rankState.loading?'Actualisation du dernier classement consulté…':'Dernier classement consulté · hors connexion'));
+ if(window.CogitFirebaseTest?.available()&&navigator.onLine&&!rankState.loading){
+   const b=button('Test Firebase',()=>{b.disabled=true;status.textContent='Mesure Firebase en cours…';const id=currentIdentity(),date=r.date;window.CogitFirebaseTest.run(date,id,()=>currentIdentity()===id&&dialog?.open&&view==='ranking'&&selectedDate===date).then(msg=>{if(status.isConnected)status.textContent=msg;}).catch(e=>{if(status.isConnected)status.textContent='Échec TEST Firebase : '+e.message;}).finally(()=>{b.disabled=false;});});
+   const status=node('p','');status.className='daily-comparison-legend';status.style.whiteSpace='pre-line';status.setAttribute('role','status');
+   body.append(b,status);
+ }
  if(rankComparison){comparison(body,r);return;}
  body.append(table(['Rang','Joueur','Score / temps final','Temps de jeu','Pénalités','Aides'],r.ranking.map(x=>({mine:x.mine,values:[x.rank,x.pseudo,rankScoreTime(x,r),duration(x.play_time_ms),duration(window.CogitDailyGame.penalties(x,r)),x.aids]}))));
 }
