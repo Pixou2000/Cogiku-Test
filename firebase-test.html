@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cogiku – Firebase TEST 1</title>
+<style>
+:root{color-scheme:light;--ink:#243344;--muted:#58677b;--blue:#226ab1;--line:#cbd6e2;--bg:#f1f5f9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,sans-serif}
+header{background:#20364c;color:white;padding:13px 18px;font-size:1.04rem;font-weight:700}
+main{width:min(760px,100%);margin:0 auto;padding:16px}section{background:white;border:1px solid var(--line);border-radius:12px;padding:18px;margin:12px 0}
+h1{font-size:1.35rem;margin:4px 0 8px}h2{font-size:1.08rem;margin:0 0 12px}p{margin:8px 0}.muted{color:var(--muted);font-size:.92rem}.notice{background:#fff5d5;border:1px solid #e8d18c;color:#6a5018;padding:10px 12px;border-radius:8px}
+label{display:block;font-weight:600;margin:12px 0 4px}textarea,input{font:inherit;width:100%;padding:10px;border:1px solid #aebccd;border-radius:8px;color:var(--ink);background:white;min-width:0}textarea{resize:vertical;min-height:110px;font:13px/1.45 ui-monospace,monospace}
+button,a.button{font:inherit;min-height:44px;padding:9px 13px;border:1px solid #aebccd;color:var(--blue);background:white;border-radius:8px;font-weight:600;cursor:pointer;text-decoration:none}
+button.primary{background:var(--blue);color:white;border-color:var(--blue)}button:disabled{opacity:.55;cursor:default}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.status{min-height:1.45em;margin-top:8px;white-space:pre-wrap;overflow-wrap:anywhere}.error{color:#a51628}.ok{color:#17683f}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:.92rem;font-variant-numeric:tabular-nums}th,td{text-align:right;border-bottom:1px solid #dce5eb;padding:10px 7px;white-space:nowrap}th:first-child,td:first-child{text-align:left;white-space:normal}th{color:var(--muted);font-weight:600}.result{font-weight:700}.small{font-size:.85rem}.hidden{display:none!important}.samples{font:13px/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+</style></head>
+<body><header>Cogiku · Version 2.6.6 TEST 1</header><main>
+<h1>Test Firebase — comparaison des défis</h1>
+<p class="notice">20 joueurs fictifs · 7 grilles · aucune connexion aux données de Cogiku.</p>
+<section><h2>Préparer le jeu de données</h2>
+<p class="muted">Dans ton projet Firebase de test, crée le document <strong>benchmarks/daily-v1</strong> et le champ <strong>payload</strong> (type chaîne). Colle ce contenu.</p>
+<div class="actions"><button id="copyFixture">Copier les données fictives</button><button id="showFixture">Afficher les données</button></div>
+<textarea id="fixtureText" readonly class="hidden" aria-label="Données fictives à copier"></textarea>
+<p id="copyStatus" class="status muted" role="status"></p></section>
+<section><h2>Cloud Firestore</h2>
+<label for="config">Configuration de l’application Web Firebase de TEST</label>
+<textarea id="config" spellcheck="false" autocomplete="off" placeholder="Colle ici uniquement le code firebaseConfig de la console Firebase."></textarea>
+<p class="muted">Aucune clé privée ni compte de service. La configuration n’est pas enregistrée ni envoyée à Cogiku ; l’authentification Firebase est anonyme et temporaire.</p>
+<div class="actions"><button id="runFirebase" class="primary">Mesurer Firebase (5 lectures)</button></div>
+<p id="firebaseStatus" class="status muted" role="status">En attente de configuration.</p>
+</section>
+<section><h2>Google Sheets / Apps Script</h2>
+<label for="gasUrl">URL du script de benchmark fictif (facultatif)</label>
+<input id="gasUrl" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec" spellcheck="false">
+<p class="muted">Utilise uniquement le script de test indépendant fourni. Il lit le même jeu de données depuis son propre classeur.</p>
+<div class="actions"><button id="runGas">Mesurer Apps Script (5 lectures)</button></div>
+<p id="gasStatus" class="status muted" role="status">Non mesuré.</p>
+</section>
+<section aria-label="Résultats de la mesure"><h2>Temps mesurés</h2>
+<div class="scroll"><table><thead><tr><th>Mesure</th><th>Firebase</th><th>Apps Script</th></tr></thead><tbody>
+<tr><td>Chargement SDK</td><td id="sdk">—</td><td>—</td></tr>
+<tr><td>Authentification</td><td id="auth">—</td><td>—</td></tr>
+<tr><td>1ʳᵉ lecture serveur</td><td id="fbFirst">—</td><td id="gasFirst">—</td></tr>
+<tr class="result"><td>Médiane des 4 suivantes</td><td id="fbWarm">—</td><td id="gasWarm">—</td></tr>
+<tr><td>Lecture du cache</td><td id="fbCache">—</td><td>—</td></tr>
+</tbody></table></div>
+<p id="summary" class="muted">Aucune mesure pour le moment.</p>
+<details><summary>Détail des mesures</summary><p id="samples" class="samples">—</p></details>
+<p class="muted small">Les cinq lectures sont réellement envoyées au serveur, sans cache applicatif. La première lecture de la série n’est pas nécessairement un démarrage à froid du service. Le benchmark ne mesure pas encore les contrôles d’accès et le calcul du classement réel.</p>
+</section>
+<div class="actions"><a class="button" href="./index.html">← Cogiku TEST</a><button id="copyResults">Copier les résultats</button></div>
+<p id="resultCopyStatus" class="status muted" role="status"></p>
+</main>
+<script type="module">
+const FIXTURE={"schema":"cogiku-firebase-benchmark-v1","challenge":"FICTIF","players":[{"player":"Fictif 05","score":9.62,"final_ms":519600,"play_ms":509600,"errors":0,"aids":1,"grids":[{"grid":1,"progress":100,"play_ms":30800,"errors":0,"aids":1},{"grid":2,"progress":100,"play_ms":44800,"errors":0,"aids":0},{"grid":3,"progress":100,"play_ms":58800,"errors":0,"aids":0},{"grid":4,"progress":100,"play_ms":72800,"errors":0,"aids":0},{"grid":5,"progress":100,"play_ms":86800,"errors":0,"aids":0},{"grid":6,"progress":100,"play_ms":100800,"errors":0,"aids":0},{"grid":7,"progress":100,"play_ms":114800,"errors":0,"aids":0}]},{"player":"Fictif 10","score":9.42,"final_ms":571600,"play_ms":551600,"errors":1,"aids":0,"grids":[{"grid":1,"progress":100,"play_ms":36800,"errors":1,"aids":0},{"grid":2,"progress":100,"play_ms":50800,"errors":0,"aids":0},{"grid":3,"progress":100,"play_ms":64800,"errors":0,"aids":0},{"grid":4,"progress":100,"play_ms":78800,"errors":0,"aids":0},{"grid":5,"progress":100,"play_ms":92800,"errors":0,"aids":0},{"grid":6,"progress":100,"play_ms":106800,"errors":0,"aids":0},{"grid":7,"progress":100,"play_ms":120800,"errors":0,"aids":0}]},{"player":"Fictif 15","score":9.14,"final_ms":643600,"play_ms":593600,"errors":2,"aids":1,"grids":[{"grid":1,"progress":100,"play_ms":42800,"errors":1,"aids":1},{"grid":2,"progress":100,"play_ms":56800,"errors":1,"aids":0},{"grid":3,"progress":100,"play_ms":70800,"errors":0,"aids":0},{"grid":4,"progress":100,"play_ms":84800,"errors":0,"aids":0},{"grid":5,"progress":100,"play_ms":98800,"errors":0,"aids":0},{"grid":6,"progress":100,"play_ms":112800,"errors":0,"aids":0},{"grid":7,"progress":100,"play_ms":126800,"errors":0,"aids":0}]},{"player":"Fictif 20","score":8.94,"final_ms":695600,"play_ms":635600,"errors":3,"aids":0,"grids":[{"grid":1,"progress":100,"play_ms":48800,"errors":1,"aids":0},{"grid":2,"progress":100,"play_ms":62800,"errors":1,"aids":0},{"grid":3,"progress":100,"play_ms":76800,"errors":1,"aids":0},{"grid":4,"progress":100,"play_ms":90800,"errors":0,"aids":0},{"grid":5,"progress":100,"play_ms":104800,"errors":0,"aids":0},{"grid":6,"progress":100,"play_ms":118800,"errors":0,"aids":0},{"grid":7,"progress":100,"play_ms":132800,"errors":0,"aids":0}]},{"player":"Fictif 04","score":6.64,"final_ms":1200000,"play_ms":1130000,"errors":3,"aids":1,"grids":[{"grid":1,"progress":100,"play_ms":29600,"errors":1,"aids":1},{"grid":2,"progress":100,"play_ms":43600,"errors":1,"aids":0},{"grid":3,"progress":100,"play_ms":57600,"errors":1,"aids":0},{"grid":4,"progress":100,"play_ms":71600,"errors":0,"aids":0},{"grid":5,"progress":100,"play_ms":85600,"errors":0,"aids":0},{"grid":6,"progress":100,"play_ms":99600,"errors":0,"aids":0},{"grid":7,"progress":64,"play_ms":742400,"errors":0,"aids":0}]},{"player":"Fictif 09","score":6.58,"final_ms":1200000,"play_ms":1180000,"errors":0,"aids":2,"grids":[{"grid":1,"progress":100,"play_ms":35600,"errors":0,"aids":1},{"grid":2,"progress":100,"play_ms":49600,"errors":0,"aids":1},{"grid":3,"progress":100,"play_ms":63600,"errors":0,"aids":0},{"grid":4,"progress":100,"play_ms":77600,"errors":0,"aids":0},{"grid":5,"progress":100,"play_ms":91600,"errors":0,"aids":0},{"grid":6,"progress":100,"play_ms":105600,"errors":0,"aids":0},{"grid":7,"progress":58,"play_ms":756400,"errors":0,"aids":0}]},{"player":"Fictif 14","score":6.52,"final_ms":1200000,"play_ms":1170000,"errors":1,"aids":1,"grids":[{"grid":1,"progress":100,"play_ms":41600,"errors":1,"aids":1},{"grid":2,"progress":100,"play_ms":55600,"errors":0,"aids":0},{"grid":3,"progress":100,"play_ms":69600,"errors":0,"aids":0},{"grid":4,"progress":100,"play_ms":83600,"errors":0,"aids":0},{"grid":5,"progress":100,"play_ms":97600,"errors":0,"aids":0},{"grid":6,"progress":100,"play_ms":111600,"errors":0,"aids":0},{"grid":7,"progress":52,"play_ms":710400,"errors":0,"aids":0}]},{"player":"Fictif 19","score":6.46,"final_ms":1200000,"play_ms":1160000,"errors":2,"aids":0,"grids":[{"grid":1,"progress":100,"play_ms":47600,"errors":1,"aids":0},{"grid":2,"progress":100,"play_ms":61600,"errors":1,"aids":0},{"grid":3,"progress":100,"play_ms":75600,"errors":0,"aids":0},{"grid":4,"progress":100,"play_ms":89600,"errors":0,"aids":0},{"grid":5,"progress":100,"play_ms":103600,"errors":0,"aids":0},{"grid":6,"progress":100,"play_ms":117600,"errors":0,"aids":0},{"grid":7,"progress":46,"play_ms":664400,"errors":0,"aids":0}]},{"player":"Fictif 03","score":5.47,"final_ms":1200000,"play_ms":1160000,"errors":2,"aids":0,"grids":[{"grid":1,"progress":100,"play_ms":28400,"errors":1,"aids":0},{"grid":2,"progress":100,"play_ms":42400,"errors":1,"aids":0},{"grid":3,"progress":100,"play_ms":56400,"errors":0,"aids":0},{"grid":4,"progress":100,"play_ms":70400,"errors":0,"aids":0},{"grid":5,"progress":100,"play_ms":84400,"errors":0,"aids":0},{"grid":6,"progress":47,"play_ms":878000,"errors":0,"aids":0},null]},{"player":"Fictif 08","score":5.41,"final_ms":1200000,"play_ms":1120000,"errors":3,"aids":2,"grids":[{"grid":1,"progress":100,"play_ms":34400,"errors":1,"aids":1},{"grid":2,"progress":100,"play_ms":48400,"errors":1,"aids":1},{"grid":3,"progress":100,"play_ms":62400,"errors":1,"aids":0},{"grid":4,"progress":100,"play_ms":76400,"errors":0,"aids":0},{"grid":5,"progress":100,"play_ms":90400,"errors":0,"aids":0},{"grid":6,"progress":41,"play_ms":808000,"errors":0,"aids":0},null]},{"player":"Fictif 13","score":5.35,"final_ms":1200000,"play_ms":1190000,"errors":0,"aids":1,"grids":[{"grid":1,"progress":100,"play_ms":40400,"errors":0,"aids":1},{"grid":2,"progress":100,"play_ms":54400,"errors":0,"aids":0},{"grid":3,"progress":100,"play_ms":68400,"errors":0,"aids":0},{"grid":4,"progress":100,"play_ms":82400,"errors":0,"aids":0},{"grid":5,"progress":100,"play_ms":96400,"errors":0,"aids":0},{"grid":6,"progress":35,"play_ms":848000,"errors":0,"aids":0},null]},{"player":"Fictif 18","score":5.29,"final_ms":1200000,"play_ms":1160000,"errors":1,"aids":2,"grids":[{"grid":1,"progress":100,"play_ms":46400,"errors":1,"aids":1},{"grid":2,"progress":100,"play_ms":60400,"errors":0,"aids":1},{"grid":3,"progress":100,"play_ms":74400,"errors":0,"aids":0},{"grid":4,"progress":100,"play_ms":88400,"errors":0,"aids":0},{"grid":5,"progress":100,"play_ms":102400,"errors":0,"aids":0},{"grid":6,"progress":29,"play_ms":788000,"errors":0,"aids":0},null]},{"player":"Fictif 02","score":4.3,"final_ms":1200000,"play_ms":1180000,"errors":1,"aids":0,"grids":[{"grid":1,"progress":100,"play_ms":27200,"errors":1,"aids":0},{"grid":2,"progress":100,"play_ms":41200,"errors":0,"aids":0},{"grid":3,"progress":100,"play_ms":55200,"errors":0,"aids":0},{"grid":4,"progress":100,"play_ms":69200,"errors":0,"aids":0},{"grid":5,"progress":30,"play_ms":987200,"errors":0,"aids":0},null,null]},{"player":"Fictif 07","score":4.24,"final_ms":1200000,"play_ms":1140000,"errors":2,"aids":2,"grids":[{"grid":1,"progress":100,"play_ms":33200,"errors":1,"aids":1},{"grid":2,"progress":100,"play_ms":47200,"errors":1,"aids":1},{"grid":3,"progress":100,"play_ms":61200,"errors":0,"aids":0},{"grid":4,"progress":100,"play_ms":75200,"errors":0,"aids":0},{"grid":5,"progress":24,"play_ms":923200,"errors":0,"aids":0},null,null]},{"player":"Fictif 12","score":4.18,"final_ms":1200000,"play_ms":1140000,"errors":3,"aids":0,"grids":[{"grid":1,"progress":100,"play_ms":39200,"errors":1,"aids":0},{"grid":2,"progress":100,"play_ms":53200,"errors":1,"aids":0},{"grid":3,"progress":100,"play_ms":67200,"errors":1,"aids":0},{"grid":4,"progress":100,"play_ms":81200,"errors":0,"aids":0},{"grid":5,"progress":18,"play_ms":899200,"errors":0,"aids":0},null,null]},{"player":"Fictif 17","score":4.12,"final_ms":1200000,"play_ms":1180000,"errors":0,"aids":2,"grids":[{"grid":1,"progress":100,"play_ms":45200,"errors":0,"aids":1},{"grid":2,"progress":100,"play_ms":59200,"errors":0,"aids":1},{"grid":3,"progress":100,"play_ms":73200,"errors":0,"aids":0},{"grid":4,"progress":100,"play_ms":87200,"errors":0,"aids":0},{"grid":5,"progress":12,"play_ms":915200,"errors":0,"aids":0},null,null]},{"player":"Fictif 16","score":3.86,"final_ms":1200000,"play_ms":1120000,"errors":3,"aids":2,"grids":[{"grid":1,"progress":100,"play_ms":44000,"errors":1,"aids":1},{"grid":2,"progress":100,"play_ms":58000,"errors":1,"aids":1},{"grid":3,"progress":100,"play_ms":72000,"errors":1,"aids":0},{"grid":4,"progress":86,"play_ms":946000,"errors":0,"aids":0},null,null,null]},{"player":"Fictif 01","score":3.13,"final_ms":1200000,"play_ms":1200000,"errors":0,"aids":0,"grids":[{"grid":1,"progress":100,"play_ms":26000,"errors":0,"aids":0},{"grid":2,"progress":100,"play_ms":40000,"errors":0,"aids":0},{"grid":3,"progress":100,"play_ms":54000,"errors":0,"aids":0},{"grid":4,"progress":13,"play_ms":1080000,"errors":0,"aids":0},null,null,null]},{"player":"Fictif 06","score":3.07,"final_ms":1200000,"play_ms":1170000,"errors":1,"aids":1,"grids":[{"grid":1,"progress":100,"play_ms":32000,"errors":1,"aids":1},{"grid":2,"progress":100,"play_ms":46000,"errors":0,"aids":0},{"grid":3,"progress":100,"play_ms":60000,"errors":0,"aids":0},{"grid":4,"progress":7,"play_ms":1032000,"errors":0,"aids":0},null,null,null]},{"player":"Fictif 11","score":3.01,"final_ms":1200000,"play_ms":1160000,"errors":2,"aids":0,"grids":[{"grid":1,"progress":100,"play_ms":38000,"errors":1,"aids":0},{"grid":2,"progress":100,"play_ms":52000,"errors":1,"aids":0},{"grid":3,"progress":100,"play_ms":66000,"errors":0,"aids":0},{"grid":4,"progress":1,"play_ms":1004000,"errors":0,"aids":0},null,null,null]}]};
+const FIXTURE_TEXT=JSON.stringify(FIXTURE);
+const $=id=>document.getElementById(id);
+const clock=()=>performance.now();
+const SDK='https://www.gstatic.com/firebasejs/13.5.1/';
+const configKeys=['apiKey','authDomain','projectId','appId','storageBucket','messagingSenderId','measurementId'];
+function parseConfig(raw){
+  if(/private_key|privateKey|client_secret|BEGIN PRIVATE KEY|refresh_token|service_account/i.test(raw))throw Error('Clé privée détectée : utilise uniquement firebaseConfig.');
+  const result={};
+  try{const parsed=JSON.parse(raw);for(const k of configKeys)if(typeof parsed[k]==='string')result[k]=parsed[k]}catch{}
+  for(const key of configKeys){
+    // Accepter précisément les paires clé/chaîne du bloc JS de Firebase ; ne jamais exécuter le texte collé.
+    const re=new RegExp('(?:^|[\\s,{])["\']?'+key+'["\']?\\s*:\\s*(["\'])([^"\'\\r\\n]+)\\1','m');
+    const m=raw.match(re);if(!result[key]&&m)result[key]=m[2];
+  }
+  if(!/^[a-z][a-z0-9-]{4,29}$/.test(result.projectId||'')||!/^AIza[A-Za-z0-9_-]+$/.test(result.apiKey||'')||!/^1:\d+:web:[a-f0-9]+$/i.test(result.appId||''))throw Error('Configuration incomplète : apiKey, projectId et appId sont nécessaires.');
+  if(result.authDomain&&result.authDomain!==result.projectId+'.firebaseapp.com')throw Error('Utilise le domaine Firebase par défaut du projet de test.');
+  result.authDomain=result.projectId+'.firebaseapp.com';
+  return result;
+}
+function canonical(value){if(Array.isArray(value))return value.map(canonical);if(value&&typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])]));return value}
+function exactFixture(value){
+  if(JSON.stringify(canonical(value))!==JSON.stringify(canonical(FIXTURE)))throw Error('Le contenu reçu diffère du jeu fictif attendu. Vérifie le document ou le script.');
+}
+function median(values){if(!values.length)throw Error('Pas de mesures');const sorted=values.slice().sort((a,b)=>a-b),mid=Math.floor(sorted.length/2);return sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2}
+const display=v=>Number.isFinite(v)?Math.round(v)+' ms':'—';
+const state={firebase:null,gas:null,running:false};
+function status(id,text,kind='muted'){$(id).className='status '+kind;$(id).textContent=text}
+function paint(){
+ const f=state.firebase,g=state.gas;
+ for(const [id,value] of Object.entries({sdk:f?.sdk,auth:f?.auth,fbFirst:f?.samples[0],fbWarm:f?.warm,fbCache:f?.cache,gasFirst:g?.samples[0],gasWarm:g?.warm}))$(id).textContent=display(value);
+ const lines=[];
+ if(f)lines.push('Firebase : '+f.samples.map(display).join(' · ')+'\nSDK : '+display(f.sdk)+' · auth : '+display(f.auth)+' · cache : '+display(f.cache));
+ if(g)lines.push('Apps Script : '+g.samples.map(display).join(' · ')+'\nTraitement serveur : '+g.server.map(display).join(' · '));
+ $('samples').textContent=lines.join('\n\n')||'—';
+ let text='Jeu de données : '+FIXTURE.players.length+' joueurs fictifs · '+new TextEncoder().encode(FIXTURE_TEXT).length+' octets JSON.';
+ if(f&&g&&f.warm>0&&g.warm>0)text+=' '+(g.warm/f.warm).toFixed(2)+'× : rapport des médianes Apps Script / Firebase.';
+ $('summary').textContent=text;
+}
+async function clipboard(text,id){
+ try{await navigator.clipboard.writeText(text);status(id,'Copié.','ok')}catch{if(id==='copyStatus'){$('fixtureText').classList.remove('hidden');$('fixtureText').focus();$('fixtureText').select();status(id,'Sélectionne et copie le texte affiché.')}else status(id,'Copie manuelle :\n'+text);}
+}
+function busy(value){state.running=value;$('runFirebase').disabled=value;$('runGas').disabled=value}
+async function measureFive(read,onProgress){
+ const samples=[],server=[];
+ for(let i=0;i<5;i++){
+  onProgress(i+1);const t=clock(),r=await read(),ms=clock()-t;exactFixture(r.data);samples.push(ms);if(Number.isFinite(r.server_ms))server.push(r.server_ms);
+ }
+ return {samples,warm:median(samples.slice(1)),server};
+}
+async function measureFirebase(){
+ if(state.running)return;busy(true);state.firebase=null;paint();let app,db,auth,deleteApp,terminate;
+ try{
+  const c=parseConfig($('config').value);
+  let t=clock();status('firebaseStatus','Chargement du SDK Firebase…');
+  const [A,U,F]=await Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-auth.js'),import(SDK+'firebase-firestore.js')]);
+  const sdk=clock()-t;deleteApp=A.deleteApp;terminate=F.terminate;
+  app=A.initializeApp(c,'cogiku-benchmark-'+Date.now());
+  status('firebaseStatus','Authentification anonyme…');t=clock();
+  auth=U.initializeAuth(app,{persistence:U.inMemoryPersistence});await U.signInAnonymously(auth);const authMs=clock()-t;
+  db=F.getFirestore(app);const ref=F.doc(db,'benchmarks','daily-v1');
+  const readSnapshot=snap=>{if(!snap.exists())throw Error('Document benchmarks/daily-v1 introuvable.');const data=snap.data();if(typeof data.payload!=='string')throw Error('Le champ payload doit être de type chaîne.');return {data:JSON.parse(data.payload)}};
+  const results=await measureFive(async()=>readSnapshot(await F.getDocFromServer(ref)),n=>status('firebaseStatus','Lecture serveur '+n+'/5…'));
+  let cache=null,cacheError='';
+  try{t=clock();const cached=readSnapshot(await F.getDocFromCache(ref));const ms=clock()-t;exactFixture(cached.data);cache=ms;}catch(e){cacheError=e.message||String(e);}
+  state.firebase={...results,sdk,auth:authMs,cache};paint();
+  status('firebaseStatus',cacheError?'5 lectures serveur vérifiées. Cache indisponible : '+cacheError:'5 lectures serveur et 1 lecture cache vérifiées, données identiques.','ok');
+ }catch(e){status('firebaseStatus','Échec : '+(e.message||String(e)),'error')}
+ finally{if(db&&terminate)try{await terminate(db)}catch{}if(app&&deleteApp)try{await deleteApp(app)}catch{}busy(false)}
+}
+async function measureGas(){
+ if(state.running)return;busy(true);state.gas=null;paint();
+ try{
+  const raw=$('gasUrl').value.trim();if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(raw))throw Error('URL /exec du script indépendant requise.');
+  const res=await measureFive(async()=>{
+   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),30000);
+   try{const http=await fetch(raw,{method:'GET',cache:'no-store',credentials:'omit',signal:controller.signal});if(!http.ok)throw Error('HTTP '+http.status);const r=await http.json();if(!r.success)throw Error(r.message||'Réponse invalide');return r}
+   finally{clearTimeout(timeout)}
+  },n=>status('gasStatus','Lecture serveur '+n+'/5…'));
+  state.gas=res;paint();status('gasStatus','5 lectures vérifiées : données identiques.','ok');
+ }catch(e){status('gasStatus','Échec : '+(e.message||String(e)),'error')}
+ finally{busy(false)}
+}
+$('fixtureText').value=FIXTURE_TEXT;
+$('copyFixture').onclick=()=>clipboard(FIXTURE_TEXT,'copyStatus');
+$('showFixture').onclick=()=>{$('fixtureText').classList.toggle('hidden');$('showFixture').textContent=$('fixtureText').classList.contains('hidden')?'Afficher les données':'Masquer les données'};
+$('runFirebase').onclick=measureFirebase;$('runGas').onclick=measureGas;
+$('copyResults').onclick=()=>clipboard('Cogiku 2.6.6 TEST 1 – '+new Date().toISOString()+'\n'+$('summary').textContent+'\n'+$('samples').textContent,'resultCopyStatus');
+paint();
+</script></body></html>
