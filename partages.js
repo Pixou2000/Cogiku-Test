@@ -46,15 +46,15 @@ window.CogitPartages=Object.freeze({
   compareMatrix:(share_id,steps,include_summary)=>call('share_compare_campaign_matrix',{share_id,steps,include_summary}),
   dailyToday:async()=>{
     const r=await call('daily_today'),d=r.definition;
-    if(r.daily_version!=='2.6.3 TEST 5'||!d||!/^\d{4}-\d{2}-\d{2}$/.test(d.date)||!/^L-\d{4}$/.test(d.campaign_code)||d.mode!=='normal'||!Array.isArray(d.grid_ids)||d.grid_ids.length!==7||typeof d.negative_enabled!=='boolean'||d.duration_ms!==1200000||![15000,30000].includes(d.error_penalty_ms))throw Error('Définition du défi TEST invalide.');
+    if(r.daily_version!=='2.6.4 TEST 1'||!d||!/^\d{4}-\d{2}-\d{2}$/.test(d.date)||!/^L-\d{4}$/.test(d.campaign_code)||d.mode!=='normal'||!Array.isArray(d.grid_ids)||d.grid_ids.length!==7||typeof d.negative_enabled!=='boolean'||d.duration_ms!==1200000||![15000,20000,30000].includes(d.error_penalty_ms))throw Error('Définition du défi TEST invalide.');
     return r;
   },
   dailyIdentity:()=>{const a=auth();return [a.player,a.kind,a.device||a.player].join(':')},
-  dailyMy:async()=>{const r=await call('daily_my');if(r.participation_version!=='2.6.3 TEST 6.1'||!Array.isArray(r.participations)||!r.definition)throw Error('Serveur défi TEST 6.1 incompatible.');return r;},
-  dailyJoin:async date=>{const r=await call('daily_join',{date});if(r.participation_version!=='2.6.3 TEST 6.1'||!r.participation?.allowed_here||r.participation.date!==date)throw Error('Inscription défi invalide.');return r;},
-  dailyBegin:async(data)=>{const r=await call('daily_begin',data);if(r.play_version!=='2.6.3 TEST 6.2.1'||r.participation?.status!=='in_progress')throw Error('Serveur défi TEST 6.2.1 incompatible.');return r;},
-  dailyRanking:async date=>{const r=await call('daily_ranking',{date});if(r.ranking_version!=='2.6.3 TEST 7'||r.date!==date||!Array.isArray(r.ranking)||r.total!==r.ranking.length||![15000,30000].includes(r.error_penalty_ms)||r.ranking.filter(x=>x.mine===true).length!==1)throw Error('Serveur classement TEST 7 incompatible.');return r;},
-  dailyFinish:async(data)=>{const r=await call('daily_finish',data);if(r.play_version!=='2.6.3 TEST 6.2.1'||!r.result)throw Error('Serveur défi TEST 6.2.1 incompatible.');return r;},
+  dailyMy:async()=>{const r=await call('daily_my');if(r.participation_version!=='2.6.4 TEST 1'||!Array.isArray(r.participations)||!r.definition)throw Error('Serveur défi TEST 6.1 incompatible.');return r;},
+  dailyJoin:async date=>{const r=await call('daily_join',{date});if(r.participation_version!=='2.6.4 TEST 1'||!r.participation?.allowed_here||r.participation.date!==date)throw Error('Inscription défi invalide.');return r;},
+  dailyBegin:async(data)=>{const r=await call('daily_begin',data);if(r.play_version!=='2.6.4 TEST 1'||r.participation?.status!=='in_progress')throw Error('Serveur défi TEST 6.2.1 incompatible.');return r;},
+  dailyRanking:async date=>{const r=await call('daily_ranking',{date});if(r.ranking_version!=='2.6.4 TEST 1'||r.date!==date||!Array.isArray(r.ranking)||r.total!==r.ranking.length||![15000,20000,30000].includes(r.error_penalty_ms)||r.ranking.filter(x=>x.mine===true).length!==1)throw Error('Serveur classement TEST 7 incompatible.');return r;},
+  dailyFinish:async(data)=>{const r=await call('daily_finish',data);if(r.play_version!=='2.6.4 TEST 1'||!r.result)throw Error('Serveur défi TEST 6.2.1 incompatible.');return r;},
   notifications:()=>call('share_notifications'),
   readNotification:event_id=>call('share_notification_read',{event_id})
 });
@@ -82,7 +82,7 @@ dailyStatus.textContent='Validation de la campagne commune. Le jeu du défi sera
 dailyPanel.append(dailyHeading,dailyButton,dailyStatus);document.getElementById('advanced-screen').append(dailyPanel);
 dailyButton.onclick=async()=>{
  dailyButton.disabled=true;dailyStatus.textContent='Chargement…';
- try{const r=await window.CogitPartages.dailyToday(),d=r.definition;const date=d.date.split('-').reverse().join('/');dailyStatus.textContent='Défi du '+date+' · '+d.campaign_code+'\n7 grilles · Normal · 20 minutes\n'+(d.negative_enabled?'Avec indices négatifs':'Sans indices négatifs')+'\nPénalité par erreur : '+d.error_penalty_ms/1000+' s\n'+d.grid_ids.map(g=>window.CDLGridName?window.CDLGridName(g):g).join(' · ');}
+ try{const r=await window.CogitPartages.dailyToday(),d=r.definition;const date=d.date.split('-').reverse().join('/');dailyStatus.textContent='Défi du '+date+' · '+d.campaign_code+'\n7 grilles · Normal · 20 minutes\n'+(d.negative_enabled?'Avec indices négatifs':'Sans indices négatifs')+'\nPénalité par erreur : '+d.error_penalty_ms/1000+' s · par aide : '+(d.aid_penalty_ms||0)/1000+' s\n'+d.grid_ids.map(g=>window.CDLGridName?window.CDLGridName(g):g).join(' · ');}
  catch(e){dailyStatus.textContent='Échec : '+(e.name==='AbortError'?'délai de réponse dépassé':e.message);}
  finally{dailyButton.disabled=false;}
 };

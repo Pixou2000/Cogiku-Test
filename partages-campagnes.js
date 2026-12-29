@@ -6,7 +6,7 @@ const goodId=x=>typeof x==='string'&&UUID.test(x);
 const number=x=>Number.isSafeInteger(x)&&x>=0;
 const validIds=ids=>Array.isArray(ids)&&[3,4,7].includes(ids.length)&&ids.every((id,i)=>typeof id==='string'&&/^[2-5]x[2-6]-[0-9]{4,8}$/.test(id)&&formats[i].includes(id.split('-')[0]));
 const validName=x=>typeof x==='string'&&x.trim().length>0&&x.trim().length<=100&&!/^[\s]*[=+@-]|[\x00-\x1f\x7f]/.test(x);
-const validRef=r=>!!r&&goodId(r.id)&&['sent','received'].includes(r.role)&&validName(r.name)&&validIds(r.ids)&&['normal','expert'].includes(r.mode)&&typeof r.negative==='boolean';
+const validRef=r=>!!r&&goodId(r.id)&&['sent','received'].includes(r.role)&&validName(r.name)&&validIds(r.ids)&&['normal','normal_v2','expert'].includes(r.mode)&&typeof r.negative==='boolean';
 const matches=(r,d)=>validRef(r)&&r.ids.join(',')===(adapter?adapter.ids(d).join(','):d.code)&&r.mode===(d.gameMode||'expert')&&r.negative===!!d.negative;
 const runMatches=(r,c)=>validRef(r)&&goodId(c.id)&&r.ids.join(',')===c.grids?.map(g=>g.id).join(',')&&r.mode===c.gameMode&&r.negative===(c.negative??c.grids.some(g=>Object.values(g.clues||{}).some(x=>x.negative)));
 const iso=t=>new Date(t).toISOString();
@@ -112,7 +112,7 @@ const link=r=>window.CogitGrillesPartagees.link(r.id);
 function showLink(r,warning=''){
  const area=open('Partager la campagne'),input=node('input');input.type='text';input.readOnly=true;input.value=link(r);input.setAttribute('aria-label','Lien de partage');
  const status=statusNode();const copy=async value=>{try{await navigator.clipboard.writeText(value);status.textContent='Copié.'}catch{input.focus();input.select();status.textContent='Lien sélectionné : utilise Copier.'}};
- area.append(node('p',r.name+' · '+r.ids.length+' grilles · '+(r.mode==='normal'?'Normal':'Expert')),input,button('Copier le lien',()=>copy(input.value)),button('Copier le lien avec instructions',()=>copy(adapter.message(input.value,r.name))),status);
+ area.append(node('p',r.name+' · '+r.ids.length+' grilles · '+({normal:'Débutant',normal_v2:'Normal',expert:'Expert'}[r.mode])),input,button('Copier le lien',()=>copy(input.value)),button('Copier le lien avec instructions',()=>copy(adapter.message(input.value,r.name))),status);
  if(warning){const w=node('p',warning);w.className='share-pending';area.append(w)}
 }
 async function share(c){

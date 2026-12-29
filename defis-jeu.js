@@ -29,7 +29,7 @@ function makeContinuation(source){
  const c=clone(source),d=c.daily;
  c.dailyContinuation={date:d.date,identity:d.identity,games:clone(d.games||[])};
  c.name='Campagne du défi du '+d.date.split('-').reverse().join('/');
- c.definitionId=c.id;c.appVersion='2.6.3 TEST 8.2';delete c.daily;delete c.end;
+ c.definitionId=c.id;c.appVersion='2.6.4 TEST 1';delete c.daily;delete c.end;
  if(c.current){
   const cur=c.current;
   // Une dernière erreur peut faire expirer le défi avant le traitement de la
@@ -37,7 +37,7 @@ function makeContinuation(source){
   if(cur.gameLost||cur.mistakes>c.heartsStart){
    const aids=Object.values(cur.clues||{}).filter(x=>x.assisted===true).length;
    c.failedTime=(c.failedTime||0)+(cur.timerMs||0);c.failedErrors=(c.failedErrors||0)+(cur.mistakes||0);c.failedAids=(c.failedAids||0)+aids;c.failedAttempts=(c.failedAttempts||0)+1;c.failedInterruptions=(c.failedInterruptions||0)+(cur.interruptions||0);
-   if(cur.statGameId&&!c.dailyContinuation.games.some(g=>g.id===cur.statGameId))c.dailyContinuation.games.push({id:cur.statGameId,format:cur.cols+'x'+cur.rows,attemptNumber:cur.attemptNumber,timeMs:Math.max(1,Math.round(cur.timerMs||0)),errors:cur.mistakes||0,aids,clueCount:cur.clueCount,difficulty:null,outcome:'lost',gameMode:'normal',libraryGridId:cur.libraryGridId,date:new Date(cur.gameEnd||Date.now()).toISOString(),interruptions:cur.interruptions});
+   if(cur.statGameId&&!c.dailyContinuation.games.some(g=>g.id===cur.statGameId))c.dailyContinuation.games.push({id:cur.statGameId,format:cur.cols+'x'+cur.rows,attemptNumber:cur.attemptNumber,timeMs:Math.max(1,Math.round(cur.timerMs||0)),errors:cur.mistakes||0,aids,clueCount:cur.clueCount,difficulty:null,outcome:'lost',gameMode:c.gameMode,libraryGridId:cur.libraryGridId,date:new Date(cur.gameEnd||Date.now()).toISOString(),interruptions:cur.interruptions});
    c.current=null;c.waiting='lost';
   }else{cur.gameCompleted=false;cur.gameLost=false;cur.gameEnd=null;cur.interrupted=true;}
  }
@@ -49,7 +49,8 @@ function totals(c,current={}){
  const sum=k=>c.results.reduce((n,r)=>n+(r[k]||0),0);
  return {time:sum('time')+(c.failedTime||0)+(c.waiting?0:Math.max(0,current.time||0)),errors:sum('errors')+(c.failedErrors||0)+(c.waiting?0:(current.errors||0)),aids:sum('aids')+(c.failedAids||0)+(c.waiting?0:(current.aids||0))};
 }
-function effective(c,current){const t=totals(c,current);return t.time+t.errors*c.daily.error_penalty_ms}
+function penalties(t,d){return (t.errors||0)*(d?.error_penalty_ms??15000)+(t.aids||0)*(d?.aid_penalty_ms??(d?.error_penalty_ms===20000?10000:0))}
+function effective(c,current){const t=totals(c,current);return t.time+penalties(t,c.daily)}
 function result(c,current,cells,solution,reason){
  const t=totals(c,current),n=c.results.length,g=c.grids[n],total=g?g.rows*g.cols:0;
  // Deux valeurs par case : chaque chiffre ou couleur définitive correcte vaut 0,5.
@@ -66,7 +67,7 @@ function result(c,current,cells,solution,reason){
  const filled=total?Math.min(2*total-1,correct)/2:0;
  return {reason,completed_grids:n,filled_cells:filled,total_cells:total,play_time_ms:Math.min(c.daily.duration_ms,Math.max(0,Math.round(t.time))),errors:t.errors,aids:t.aids};
 }
-function score(r){const value=typeof r.score==='number'&&Number.isFinite(r.score)?r.score:Math.round((r.completed_grids+(r.total_cells?r.filled_cells/r.total_cells:0))*100)/100;return value.toFixed(2)}
+function score(r,d={}){const base=r.completed_grids+(r.total_cells?r.filled_cells/r.total_cells:0);const effective=r.effective_time_ms??Math.min(d.duration_ms??1200000,r.play_time_ms+penalties(r,d));const value=typeof r.score==='number'&&Number.isFinite(r.score)?r.score:r.reason==='completed'&&d.error_penalty_ms===20000?7+3*Math.max(0,1200000-effective)/780000:base;return (Math.round(value*100)/100).toFixed(2)}
 // Verrou navigateur par profil/run. Le verrou natif est libéré à la fermeture.
 let unlock=null,heldId=null,leaseTimer=null,leaseOwner=null,leaseKey=null;
 async function acquire(id){
@@ -87,5 +88,5 @@ async function acquire(id){
 }
 function release(){const fn=unlock;unlock=null;heldId=null;leaseOwner=null;leaseKey=null;if(fn)fn()}
 function held(id){if(heldId!==id)return false;if(!leaseKey)return true;try{return JSON.parse(storage().getItem(leaseKey)||'null')?.owner===leaseOwner}catch{return false}}
-window.CogitDailyGame={get,put,entries,continuation,activeContinuations,putContinuation,makeContinuation,remaining,totals,effective,result,score,acquire,release,held};
+window.CogitDailyGame={get,put,entries,continuation,activeContinuations,putContinuation,makeContinuation,remaining,totals,penalties,effective,result,score,acquire,release,held};
 })();
