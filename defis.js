@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const API=window.CogitPartages,KEY='cogiku_daily_menu_v1';
 let ready=false,actor=null,data=null,inflight=null,scheduled=null,lastPoll=0,dialog=null,view='today',joining=false,revision=0,sending=null,selectedDate=null,returnView='history',rankState=null,rankSeq=0;
-const rankCache=new Map();let simulationConfirmed=false;
+let rankComparison=false;const rankCache=new Map();let simulationConfirmed=false;
 const $=id=>document.getElementById(id);
 const node=(tag,t)=>{const n=document.createElement(tag);if(t!==undefined)n.textContent=t;return n};
 const button=(t,fn)=>{const b=node('button',t);b.type='button';b.onclick=fn;return b};
@@ -72,7 +72,16 @@ function flush(){
  let pending;try{pending=window.CogitDailyGame.entries().filter(c=>c.daily?.identity===actor&&c.daily.result&&!c.daily.sent)}catch{return Promise.resolve()}
  if(!pending.length)return Promise.resolve();
  const id=actor;
- sending=(async()=>{for(const c of pending){if(currentIdentity()!==id)return;try{const r=await API.dailyFinish({date:c.daily.date,run_id:c.id,result:c.daily.result});if(currentIdentity()!==id)return;c.daily.sent=true;c.daily.serverResult=r.result;window.CogitDailyGame.put(c);if(data){const items=data.participations.map(p=>p.run_id===c.id?{...p,status:'finished',result:r.result,pending:false}:p);save({...data,participations:items});}renderHome();renderDialog()}catch(e){console.warn('Envoi du défi en attente',e.message)}}})().finally(()=>{sending=null});return sending;
+ sending=(async()=>{for(const c of pending){if(currentIdentity()!==id)return;try{const grid_details=window.CogitDailyGame.details?.(c);const r=await API.dailyFinish({date:c.daily.date,run_id:c.id,result:c.daily.result,...(grid_details?{grid_details}:{})});if(currentIdentity()!==id)return;c.daily.sent=true;c.daily.serverResult=r.result;if(Array.isArray(r.result.grid_details))c.daily.detailSent=true;window.CogitDailyGame.put(c);if(data){const items=data.participations.map(p=>p.run_id===c.id?{...p,status:'finished',result:r.result,pending:false}:p);save({...data,participations:items});}renderHome();renderDialog()}catch(e){console.warn('Envoi du défi en attente',e.message)}}})().finally(()=>{sending=null});return sending;
+}
+async function recoverGridDetails(id,date){
+ try{
+  const G=window.CogitDailyGame,c=G.entries().find(x=>x.daily?.identity===id&&x.daily.date===date&&x.daily.result&&x.daily.sent&&!x.daily.detailSent);
+  const grid_details=G.details?.(c);if(!grid_details||currentIdentity()!==id)return;
+  const r=await API.dailyFinish({date,run_id:c.id,result:c.daily.result,grid_details});
+  if(currentIdentity()!==id)return;
+  if(Array.isArray(r.result?.grid_details)){c.daily.detailSent=true;c.daily.serverResult=r.result;G.put(c)}
+ }catch(e){console.warn('Détail du défi non récupéré',e.message)}
 }
 function launch(p){
  const d=dialog,status=d?.querySelector('.daily-status');
@@ -113,7 +122,7 @@ function renderDetails(body,p){
  if(rows.length){body.append(node('h3','Grille par grille'),table(['Grille','Progression','Temps de jeu','Erreurs','Aides'],rows));}
 }
 function selectResult(which,date){
- rankSeq++;selectedDate=date;returnView=view==='today'?'today':'history';view=which;rankState=null;renderDialog();if(which==='ranking')loadRanking();
+ rankComparison=false;rankSeq++;selectedDate=date;returnView=view==='today'?'today':'history';view=which;rankState=null;renderDialog();if(which==='ranking')loadRanking();
 }
 function back(){rankSeq++;view=returnView;selectedDate=null;rankState=null;renderDialog()}
 function resultActions(row,p){
@@ -130,7 +139,7 @@ async function loadRanking(){
  rankState={loading:true,...(cached?{result:cached}:{})};renderDialog();
  if(!navigator.onLine){rankState=cached?{result:cached,offline:true}:{error:'Connexion Internet nécessaire pour obtenir le classement.'};renderDialog();return;}
  try{
-  await flush();if(!active())return;
+  await flush();if(!active())return;await recoverGridDetails(id,date);if(!active())return;
   const r=await API.dailyRanking(date);if(!active())return;
   rankCache.delete(date);rankCache.set(date,r);if(rankCache.size>12)rankCache.delete(rankCache.keys().next().value);
   rankState={result:r};
@@ -138,10 +147,40 @@ async function loadRanking(){
  if(active())renderDialog();
 }
 function rankScoreTime(r,d){return window.CogitDailyGame.score(r,d)+' pts / '+duration(r.effective_time_ms)}
+function comparison(body,r){
+ const caption=node('p','Temps de jeu · erreurs / aides');caption.className='daily-comparison-legend';body.append(caption);
+ const wrap=node('div');wrap.className='records-table daily-comparison';const t=node('table'),head=node('thead'),h=node('tr'),tb=node('tbody');
+ h.append(node('th','Grille'));
+ for(const p of r.ranking){const th=node('th',p.pseudo);if(p.mine)th.className='daily-comparison-own';h.append(th);}
+ head.append(h);t.append(head,tb);
+ let missing=false;
+ for(let i=0;i<7;i++){
+  const tr=node('tr');tr.append(node('th',String(i+1)));
+  const completed=r.ranking.filter(p=>p.completed_grids>i&&p.grid_details?.[i]).map(p=>p.grid_details[i].time_ms);
+  const best=completed.length?Math.min(...completed):Infinity;
+  for(const p of r.ranking){
+   const td=node('td');if(p.mine)td.className='daily-comparison-own';
+   const g=p.grid_details?.[i],partial=p.completed_grids===i&&p.completed_grids<7;
+   if(g){
+    const time=node('strong',duration(g.time_ms));if(p.completed_grids>i&&g.time_ms===best)time.className='daily-comparison-best';
+    const meta=node('div',g.errors+' / '+g.aids);meta.className='daily-comparison-meta';
+    if(partial&&p.total_cells){const pct=node('span',' ('+Math.round(100*p.filled_cells/p.total_cells)+'%)');pct.className='daily-comparison-pct';meta.append(pct);}
+    td.append(time,meta);
+   }else if(!Array.isArray(p.grid_details)&&(p.completed_grids>i||partial)){td.textContent='n.d.';missing=true;}
+   else td.textContent='—';
+   tr.append(td);
+  }tb.append(tr);
+ }
+ const score=node('tr');score.className='daily-comparison-score';score.append(node('th','Score'));
+ for(const p of r.ranking){const td=node('td',window.CogitDailyGame.score(p,r));if(p.mine)td.className='daily-comparison-own';score.append(td);}
+ tb.append(score);wrap.append(t);body.append(wrap);
+ if(missing){const note=node('p','n.d. : détail non disponible. Pour un ancien défi, le joueur peut ouvrir son classement sur l’appareil d’origine pour transmettre le détail conservé.');note.className='daily-comparison-legend';body.append(note);}
+}
 function renderRanking(body){
  if(!rankState||rankState.loading&&!rankState.result){body.append(node('p','Chargement du classement…'));return;}
  if(rankState.error){body.append(node('p',rankState.error),button('Réessayer',loadRanking));return;}
- const r=rankState.result;body.append(node('p',r.total+' joueur(s) classé(s)'));const reload=button('Actualiser',loadRanking);reload.disabled=!!rankState.loading;body.append(reload);if(rankState.loading||rankState.offline)body.append(node('p',rankState.loading?'Actualisation du dernier classement consulté…':'Dernier classement consulté · hors connexion'));
+ const r=rankState.result;body.append(node('p',r.total+' joueur(s) classé(s)'));const reload=button('Actualiser',loadRanking);reload.disabled=!!rankState.loading;const controls=node('div');controls.className='daily-ranking-controls';controls.append(reload,button(rankComparison?'Classement':'Comparaison par grille',()=>{rankComparison=!rankComparison;renderDialog()}));body.append(controls);if(rankState.loading||rankState.offline)body.append(node('p',rankState.loading?'Actualisation du dernier classement consulté…':'Dernier classement consulté · hors connexion'));
+ if(rankComparison){comparison(body,r);return;}
  body.append(table(['Rang','Joueur','Score / temps final','Temps de jeu','Pénalités','Aides'],r.ranking.map(x=>({mine:x.mine,values:[x.rank,x.pseudo,rankScoreTime(x,r),duration(x.play_time_ms),duration(window.CogitDailyGame.penalties(x,r)),x.aids]}))));
 }
 function continuationAction(row,p){
@@ -156,9 +195,9 @@ function continuationAction(row,p){
 function renderDialog(){
  if(!dialog?.open)return;
  const body=dialog.querySelector('.daily-content');if(!body)return;body.replaceChildren();
- dialog.className='grid-share-dialog'+(view==='history'?' daily-history-dialog':'');
+ dialog.className='grid-share-dialog'+(view==='history'||view==='ranking'&&rankComparison?' daily-history-dialog':'');
  const banner=dialog.querySelector('.daily-simulation');if(banner){banner.textContent=simulationLabel();banner.hidden=!banner.textContent;}
- const title=dialog.querySelector('.daily-title');if(title)title.textContent=view==='history'?'Mes défis':view==='details'?'Détails du défi du '+labelDate(selectedDate):view==='ranking'?'Classement du '+labelDate(selectedDate):'Défi du jour';
+ const title=dialog.querySelector('.daily-title');if(title)title.textContent=view==='history'?'Mes défis':view==='details'?'Détails du défi du '+labelDate(selectedDate):view==='ranking'?(rankComparison?'Comparaison du ':'Classement du ')+labelDate(selectedDate):'Défi du jour';
  if(view==='details'||view==='ranking'){body.append(button(returnView==='today'?'← Défi du jour':'← Mes défis',back));if(view==='details')renderDetails(body,ownResult(selectedDate));else renderRanking(body);return;}
  if(view==='history'){
   const items=data?.participations||[];
@@ -191,7 +230,7 @@ function renderDialog(){
  body.append(node('p','Une seule participation, sur cet appareil. Tu peux reprendre le défi plus tard.'),join);
 }
 function open(which,date=null){
- currentIdentity();if(dialog?.open)return;view=which;selectedDate=date;returnView='history';rankState=null;rankSeq++;
+ currentIdentity();if(dialog?.open)return;rankComparison=false;view=which;selectedDate=date;returnView='history';rankState=null;rankSeq++;
  const d=node('dialog');dialog=d;d.className='grid-share-dialog';
  const title=node('h2');title.className='daily-title';const banner=node('p','');banner.className='daily-simulation';banner.hidden=true;d.append(title,banner);
  const body=node('div');body.className='daily-content';const status=node('p','');status.className='daily-status';status.setAttribute('role','status');
