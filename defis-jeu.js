@@ -9,6 +9,36 @@ function put(c){
  all[c.id]=clone(c);storage().setItem(KEY,JSON.stringify(all));
 }
 function entries(){return Object.values(store())}
+// Cache mémoire, limité à une définition. Les bibliothèques sont publiques
+// et immuables pour cette version ; aucun résultat ni inscription n'est créé.
+let preparedGrids=null;
+function resetPreload(){preparedGrids=null;}
+function gridKey(d){
+ if(!d||!/^\d{4}-\d{2}-\d{2}$/.test(d.date)||!Array.isArray(d.grid_ids)||d.grid_ids.length!==7||!d.grid_ids.every(id=>typeof id==='string'&&/^\d+x\d+-\d+$/.test(id)))throw Error('Définition du défi invalide.');
+ return JSON.stringify([d.date,d.grid_ids]);
+}
+function prepareGrids(d){
+ const key=gridKey(d);
+ if(preparedGrids?.key===key)return preparedGrids.promise;
+ const entry={key,promise:null},ids=[...d.grid_ids],libraries=new Map();
+ entry.promise=Promise.all(ids.map(async id=>{
+  const format=id.split('-')[0];
+  if(!libraries.has(format))libraries.set(format,(async()=>{const r=await fetch('./grilles/'+format+'.json');if(!r.ok)throw Error('Bibliothèque indisponible');return r.json()})());
+  const lib=await libraries.get(format),g=lib.grids.find(x=>x.id===id);
+  if(!g||!Array.isArray(g.solution))throw Error('Grille introuvable : '+id);
+  return g;
+ })).catch(e=>{if(preparedGrids===entry)preparedGrids=null;throw e;});
+ preparedGrids=entry;return entry.promise;
+}
+async function preloadGrids(d){await prepareGrids(d);}
+async function loadGrids(d){
+ // Un préchargement en cours est réutilisé ; s'il échoue, un essai
+ // explicite reste possible, sans conserver de promesse rejetée.
+ const reused=preparedGrids?.key===gridKey(d);
+ try{return clone(await prepareGrids(d));}
+ catch(e){if(!reused)throw e;return clone(await prepareGrids(d));}
+}
+
 // La suite hors défi est une sauvegarde indépendante du résultat scellé.
 const CONT_KEY='cogiku_daily_continuations_v1';
 function continuations(){const v=JSON.parse(storage().getItem(CONT_KEY)||'{}');if(!v||typeof v!=='object'||Array.isArray(v))throw Error('Sauvegardes de poursuite invalides.');return v}
@@ -29,7 +59,7 @@ function makeContinuation(source){
  const c=clone(source),d=c.daily;
  c.dailyContinuation={date:d.date,identity:d.identity,games:clone(d.games||[])};
  c.name='Campagne du défi du '+d.date.split('-').reverse().join('/');
- c.definitionId=c.id;c.appVersion='2.6.6 TEST 3.1';delete c.daily;delete c.end;
+ c.definitionId=c.id;c.appVersion='2.6.6 TEST 3.2';delete c.daily;delete c.end;
  if(c.current){
   const cur=c.current;
   // Une dernière erreur peut faire expirer le défi avant le traitement de la
@@ -106,5 +136,5 @@ async function acquire(id){
 }
 function release(){const fn=unlock;unlock=null;heldId=null;leaseOwner=null;leaseKey=null;if(fn)fn()}
 function held(id){if(heldId!==id)return false;if(!leaseKey)return true;try{return JSON.parse(storage().getItem(leaseKey)||'null')?.owner===leaseOwner}catch{return false}}
-window.CogitDailyGame={get,put,entries,continuation,activeContinuations,putContinuation,makeContinuation,remaining,totals,penalties,effective,result,details,score,acquire,release,held};
+window.CogitDailyGame={get,put,entries,preloadGrids,loadGrids,resetPreload,continuation,activeContinuations,putContinuation,makeContinuation,remaining,totals,penalties,effective,result,details,score,acquire,release,held};
 })();

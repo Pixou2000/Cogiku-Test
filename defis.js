@@ -10,7 +10,7 @@ const labelDate=date=>date.split('-').reverse().join('/');
 function currentIdentity(){
  let id=null;try{id=API.dailyIdentity()}catch{}
  if(id!==actor){
-  window.CogitFirebaseTest?.reset();actor=id;data=null;inflight=null;lastPoll=0;revision++;rankCache.clear();finishSnapshots.clear();simulationConfirmed=false;
+  window.CogitFirebaseTest?.reset();window.CogitDailyGame?.resetPreload?.();actor=id;data=null;inflight=null;lastPoll=0;revision++;rankCache.clear();finishSnapshots.clear();simulationConfirmed=false;
   if(dialog?.open)dialog.close();
   if(id)try{const saved=JSON.parse(window.CogitProfiles.storage.getItem(KEY)||'null');if(saved?.identity===id&&valid(saved.data))data=withLocal(saved.data)}catch{}
  }
@@ -60,14 +60,26 @@ function renderHome(){
  h.hidden=!data?.participations?.length;
 }
 function home(){return document.body.classList.contains('screen-home')&&!document.hidden}
+function preloadToday(){
+ if(!home()||!navigator.onLine||!actor)return;
+ const t=today(),p=t?.participation,G=window.CogitDailyGame;
+ if(!t||p&&(p.status!=='registered'||!p.allowed_here))return;
+ try{
+  if(p?.run_id&&G.get(p.run_id))return;
+  // Ne pas attendre le préchargement pour afficher l'accueil ou le dialogue.
+  void G.preloadGrids?.(t.definition)?.catch(()=>{});
+ }catch{}
+}
+
 function refresh(force=false){
  const id=currentIdentity();renderHome();
  if(!ready||!id||!navigator.onLine||!home())return Promise.resolve();
+ preloadToday();
  if(inflight)return inflight;
  if(data?.firebase_config)warmFirebase();
  if(!force&&lastPoll&&Date.now()-lastPoll<60000&&today())return Promise.resolve();
  lastPoll=Date.now();const rev=revision;
- const task=(async()=>{const r=await API.dailyMy();if(currentIdentity()!==id||rev!==revision)return;if(!valid(r))throw Error('Défi indisponible.');simulationConfirmed=true;save(r);renderHome();renderDialog();warmFirebase();flush()})().catch(e=>{if(task===inflight)lastPoll=0;throw e}).finally(()=>{if(task===inflight)inflight=null});
+ const task=(async()=>{const r=await API.dailyMy();if(currentIdentity()!==id||rev!==revision)return;if(!valid(r))throw Error('Défi indisponible.');simulationConfirmed=true;save(r);renderHome();renderDialog();preloadToday();warmFirebase();flush()})().catch(e=>{if(task===inflight)lastPoll=0;throw e}).finally(()=>{if(task===inflight)inflight=null});
  inflight=task;return task;
 }
 function schedule(){
@@ -121,8 +133,8 @@ async function recoverGridDetails(id,date){
 }
 function launch(p){
  const d=dialog,status=d?.querySelector('.daily-status');
- if(joining)return;joining=true;primeFirebase();if(status)status.textContent='Chargement des grilles…';
- window.CDLDailyLaunch(p).then(()=>{if(dialog===d)d.close()}).catch(e=>{if(status)status.textContent=e.message;else alert(e.message)}).finally(()=>{joining=false});
+ if(joining)return;joining=true;primeFirebase();const progress=t=>{if(status&&dialog===d)status.textContent=t};progress(p.status==='registered'?'Chargement des grilles…':'Reprise du défi…');
+ window.CDLDailyLaunch(p,progress).then(()=>{if(dialog===d)d?.close()}).catch(e=>{if(status)status.textContent=e.message;else alert(e.message)}).finally(()=>{joining=false});
 }
 function rule(p){const error_penalty_ms=p.definition?.error_penalty_ms??p.error_penalty_ms??15000;return {error_penalty_ms,aid_penalty_ms:p.definition?.aid_penalty_ms??p.aid_penalty_ms??(error_penalty_ms===20000?10000:0),duration_ms:p.definition?.duration_ms??1200000}}
 function penalties(p){return window.CogitDailyGame.penalties(p.result,rule(p))}
@@ -273,7 +285,7 @@ function renderDialog(){
  body.append(node('strong','Défi du '+labelDate(d.date)),node('p','7 grilles · '+(d.error_penalty_ms===20000?'Normal':'Anciennes règles')+' · 20 minutes'),node('p','Erreur : −1 cœur et +'+d.error_penalty_ms/1000+' s.'+(d.aid_penalty_ms?' Aide : −1 ampoule et +'+d.aid_penalty_ms/1000+' s.':'')));
  if(p){body.append(node('p',statusLabel(p)));if(!finished(p)&&p.allowed_here)body.append(button(p.status==='registered'?'Commencer':'Reprendre',()=>launch(p)));else if(finished(p)){body.append(node('p',describeResult(p)));resultActions(body,p);continuationAction(body,p);}return;}
  const join=button('Commencer',async()=>{
-  if(joining)return;joining=true;join.disabled=true;const id=currentIdentity();const date=d.date;let toStart=null;
+  if(joining)return;joining=true;join.disabled=true;const id=currentIdentity();const date=d.date;let toStart=null;const status=dialog?.querySelector('.daily-status');if(status)status.textContent='Inscription au défi…';
   try{
    const r=await API.dailyJoin(date);
    if(currentIdentity()!==id)return;
