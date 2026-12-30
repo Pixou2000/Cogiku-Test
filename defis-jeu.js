@@ -20,16 +20,17 @@ function gridKey(d){
 function prepareGrids(d){
  const key=gridKey(d);
  if(preparedGrids?.key===key)return preparedGrids.promise;
- const entry={key,promise:null},ids=[...d.grid_ids],libraries=new Map();
+ const entry={key,promise:null,status:'pending'},ids=[...d.grid_ids],libraries=new Map();
  entry.promise=Promise.all(ids.map(async id=>{
   const format=id.split('-')[0];
   if(!libraries.has(format))libraries.set(format,(async()=>{const r=await fetch('./grilles/'+format+'.json');if(!r.ok)throw Error('Bibliothèque indisponible');return r.json()})());
   const lib=await libraries.get(format),g=lib.grids.find(x=>x.id===id);
   if(!g||!Array.isArray(g.solution))throw Error('Grille introuvable : '+id);
   return g;
- })).catch(e=>{if(preparedGrids===entry)preparedGrids=null;throw e;});
+ })).then(grids=>{entry.status='ready';return grids;}).catch(e=>{if(preparedGrids===entry)preparedGrids=null;throw e;});
  preparedGrids=entry;return entry.promise;
 }
+function preloadStatus(d){try{return preparedGrids?.key===gridKey(d)?preparedGrids.status:"idle";}catch{return "idle";}}
 async function preloadGrids(d){await prepareGrids(d);}
 async function loadGrids(d){
  // Un préchargement en cours est réutilisé ; s'il échoue, un essai
@@ -59,7 +60,7 @@ function makeContinuation(source){
  const c=clone(source),d=c.daily;
  c.dailyContinuation={date:d.date,identity:d.identity,games:clone(d.games||[])};
  c.name='Campagne du défi du '+d.date.split('-').reverse().join('/');
- c.definitionId=c.id;c.appVersion='2.6.6 TEST 3.3';delete c.daily;delete c.end;
+ c.definitionId=c.id;c.appVersion='2.6.6 TEST 3.4';delete c.daily;delete c.end;
  if(c.current){
   const cur=c.current;
   // Une dernière erreur peut faire expirer le défi avant le traitement de la
@@ -136,5 +137,5 @@ async function acquire(id){
 }
 function release(){const fn=unlock;unlock=null;heldId=null;leaseOwner=null;leaseKey=null;if(fn)fn()}
 function held(id){if(heldId!==id)return false;if(!leaseKey)return true;try{return JSON.parse(storage().getItem(leaseKey)||'null')?.owner===leaseOwner}catch{return false}}
-window.CogitDailyGame={get,put,entries,preloadGrids,loadGrids,resetPreload,continuation,activeContinuations,putContinuation,makeContinuation,remaining,totals,penalties,effective,result,details,score,acquire,release,held};
+window.CogitDailyGame={get,put,entries,preloadStatus,preloadGrids,loadGrids,resetPreload,continuation,activeContinuations,putContinuation,makeContinuation,remaining,totals,penalties,effective,result,details,score,acquire,release,held};
 })();

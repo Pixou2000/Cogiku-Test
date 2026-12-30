@@ -58,40 +58,55 @@ function renderHome(){
  const b=$('home-daily'),h=$('home-daily-history'),s=$('home-daily-status');if(!b||!h||!s)return;
  const t=today(),p=t?.participation;
  b.disabled=homeBusy||!!p&&(finished(p)||!p.allowed_here);
- b.setAttribute('aria-busy',String(homeBusy));
- b.textContent=homeBusy?busyLabel+' ⏳':dailyButtonLabel(p);
+ const loading=homeBusy||(!b.disabled&&home()&&navigator.onLine&&(
+  (!t&&!!actor&&(scheduled!==null||!!inflight))||
+  (needsPreload(t)&&window.CogitDailyGame?.preloadStatus?.(t.definition)==='pending')
+ ));
+ b.setAttribute('aria-busy',String(loading));
+ const label=$('home-daily-label'),hourglass=$('home-daily-hourglass'),caption=homeBusy?busyLabel:dailyButtonLabel(p);
+ if(label&&hourglass){if(label.textContent!==caption)label.textContent=caption;hourglass.hidden=!loading;}
+ else b.textContent=caption+(loading?' ⏳':'');
  // Conserver l'état du bouton pendant toute la préparation, sans exposer
  // les différentes phases ni faire apparaître d'autres commandes.
  s.textContent=[simulationLabel(),...(homeBusy?[]:[statusLabel(p),homeError])].filter(Boolean).join(' · ');s.hidden=!s.textContent;
  if(!homeBusy)h.hidden=!data?.participations?.length;
 }
 function home(){return document.body.classList.contains('screen-home')&&!document.hidden}
+function needsPreload(t){
+ const p=t?.participation;
+ if(!t||p&&(p.status!=='registered'||!p.allowed_here))return false;
+ try{return !(p?.run_id&&window.CogitDailyGame?.get(p.run_id));}catch{return false;}
+}
 function preloadToday(){
  if(!home()||!navigator.onLine||!actor)return;
- const t=today(),p=t?.participation,G=window.CogitDailyGame;
- if(!t||p&&(p.status!=='registered'||!p.allowed_here))return;
+ const t=today(),G=window.CogitDailyGame;
+ if(!needsPreload(t)||!G?.preloadGrids)return;
  try{
-  if(p?.run_id&&G.get(p.run_id))return;
-  // Ne pas attendre le préchargement pour afficher l'accueil ou le dialogue.
-  void G.preloadGrids?.(t.definition)?.catch(()=>{});
- }catch{}
+  if(G.preloadStatus?.(t.definition)==='ready'||G.preloadStatus?.(t.definition)==='pending')return;
+  // Le cache des sept grilles reste indépendant de toute participation.
+  const loading=G.preloadGrids(t.definition);
+  renderHome();
+  void loading.then(renderHome,renderHome);
+ }catch{renderHome();}
 }
 
 function refresh(force=false){
  const id=currentIdentity();renderHome();
  if(!ready||!id||!navigator.onLine||!home())return Promise.resolve();
  preloadToday();
- if(inflight)return inflight;
+ if(scheduled!==null){clearTimeout(scheduled);scheduled=null;}
+ if(inflight){renderHome();return inflight;}
  if(data?.firebase_config)warmFirebase();
  if(!force&&lastPoll&&Date.now()-lastPoll<60000&&today())return Promise.resolve();
  lastPoll=Date.now();const rev=revision;
- const task=(async()=>{const r=await API.dailyMy();if(currentIdentity()!==id||rev!==revision)return;if(!valid(r))throw Error('Défi indisponible.');simulationConfirmed=true;save(r);renderHome();renderDialog();preloadToday();warmFirebase();flush()})().catch(e=>{if(task===inflight)lastPoll=0;throw e}).finally(()=>{if(task===inflight)inflight=null});
- inflight=task;return task;
+ const task=(async()=>{const r=await API.dailyMy();if(currentIdentity()!==id||rev!==revision)return;if(!valid(r))throw Error('Défi indisponible.');simulationConfirmed=true;save(r);preloadToday();renderHome();renderDialog();warmFirebase();flush()})().catch(e=>{if(task===inflight)lastPoll=0;throw e}).finally(()=>{if(task===inflight){inflight=null;renderHome();}});
+ inflight=task;renderHome();return task;
 }
 function schedule(){
- if(!ready)return;currentIdentity();renderHome();
- if(homeBusy||!home()||!navigator.onLine||scheduled!==null)return;
- scheduled=setTimeout(()=>{scheduled=null;if(!homeBusy&&!document.querySelector('dialog[open]'))refresh().catch(e=>console.warn('Défi journalier',e.message))},350);
+ if(!ready)return;currentIdentity();
+ if(homeBusy||!home()||!navigator.onLine||scheduled!==null){renderHome();return;}
+ scheduled=setTimeout(()=>{scheduled=null;if(!homeBusy&&!document.querySelector('dialog[open]'))refresh().catch(e=>console.warn('Défi journalier',e.message));else renderHome();},350);
+ preloadToday();renderHome();
 }
 // Seule l'action explicite depuis l'accueil autorise une nouvelle participation.
 // Le sablier couvre la découverte, l'inscription, les grilles et le début confirmé.
@@ -340,7 +355,7 @@ function open(which,date=null){
 function init(){
  if(ready)return;ready=true;
  $('home-daily').onclick=startToday;$('home-daily-history').onclick=()=>open('history');
- for(const e of ['focus','online'])window.addEventListener(e,()=>{schedule();flush()});document.addEventListener('visibilitychange',schedule);
+ for(const e of ['focus','online'])window.addEventListener(e,()=>{schedule();flush()});window.addEventListener('offline',renderHome);document.addEventListener('visibilitychange',schedule);
  setInterval(schedule,60000);schedule();
 }
 window.CogitDaily={init,onHome:schedule,refresh,localChanged,started,flush,showRanking:date=>open('ranking',date),dialogOpen:()=>!!dialog?.open};
