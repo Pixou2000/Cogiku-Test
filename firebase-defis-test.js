@@ -140,5 +140,19 @@ async function read(date,actor,own){
   return null;
  }finally{clearTimeout(timer);}
 }
-window.CogitFirebaseTest=Object.freeze({available,warm,read,reset,invalidate,prime,finishToken,acceptFinishGrant});
+// Read only the fixed fictional records document, never a user's records.
+async function recordsFixture(actor,config){
+ const s=start(actor,config);
+ if(!s||!navigator.onLine)return null;
+ let timer;
+ try{
+  return await Promise.race([(async()=>{
+   await connect(s);check(s);
+   const started=performance.now(),snap=await s.F.getDocFromServer(s.F.doc(s.db,'benchmarks','records-test-v1'));
+   check(s);if(!snap.exists()||typeof snap.data()?.payload!=='string')return null;
+   return {payload:snap.data().payload,read_ms:performance.now()-started};
+  })(),new Promise(resolve=>{timer=setTimeout(()=>resolve(null),5000)})]);
+ }catch{return null;}finally{clearTimeout(timer);}
+}
+window.CogitFirebaseTest=Object.freeze({available,warm,read,reset,invalidate,prime,finishToken,acceptFinishGrant,recordsFixture});
 })();
