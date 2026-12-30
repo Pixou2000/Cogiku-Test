@@ -39,6 +39,32 @@ async function connect(s){
  }
  await s.init;check(s);
 }
+// Prepare an anonymous session during the game, WITHOUT granting access.
+function prime(actor,config){
+ try{
+  const s=start(actor,config);
+  if(!s||!navigator.onLine)return Promise.resolve(false);
+  return connect(s).then(()=>true).catch(()=>false);
+ }catch{return Promise.resolve(false);}
+}
+// Never wait for initial SDK/auth setup at the end of the game.
+// A previously connected session can supply a token with a short deadline.
+async function finishToken(actor){
+ const s=session;
+ if(!s||s.actor!==actor||!active(s)||!s.db||!s.user||!navigator.onLine)return null;
+ let timer;
+ try{
+  const token=await Promise.race([s.user.getIdToken(),new Promise(resolve=>{timer=setTimeout(()=>resolve(null),500)})]);
+  return active(s)&&typeof token==='string'&&token.length<8192?{token,session:s}:null;
+ }catch{return null;}finally{clearTimeout(timer);}
+}
+// A grant is accepted only for the exact Firebase session which submitted
+// the token. Switching profiles cannot install rights into another session.
+function acceptFinishGrant(actor,date,grant,proof){
+ const s=session;
+ if(!s||s!==proof?.session||s.actor!==actor||!active(s)||!dateOK(date)||grant?.date!==date||!/^[a-f0-9]{64}$/.test(grant.mine_key||'')||!Number.isFinite(grant.expires_at)||grant.expires_at<=now()||!Number.isFinite(grant.valid_until)||grant.valid_until<=now())return false;
+ s.grants.set(date,grant);s.attempted.set(date,now());return true;
+}
 function getGrant(s,date){
  const g=s.grants.get(date);
  return g&&g.expires_at>now()+1000?g:null;
@@ -114,5 +140,5 @@ async function read(date,actor,own){
   return null;
  }finally{clearTimeout(timer);}
 }
-window.CogitFirebaseTest=Object.freeze({available,warm,read,reset,invalidate});
+window.CogitFirebaseTest=Object.freeze({available,warm,read,reset,invalidate,prime,finishToken,acceptFinishGrant});
 })();

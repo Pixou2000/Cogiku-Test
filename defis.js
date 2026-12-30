@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const API=window.CogitPartages,KEY='cogiku_daily_menu_v1';
 let ready=false,actor=null,data=null,inflight=null,scheduled=null,lastPoll=0,dialog=null,view='today',joining=false,revision=0,sending=null,selectedDate=null,returnView='history',rankState=null,rankSeq=0;
-let rankComparison=false;const rankCache=new Map();let simulationConfirmed=false;
+let rankComparison=false;const rankCache=new Map(),finishSnapshots=new Map();let simulationConfirmed=false;
 const $=id=>document.getElementById(id);
 const node=(tag,t)=>{const n=document.createElement(tag);if(t!==undefined)n.textContent=t;return n};
 const button=(t,fn)=>{const b=node('button',t);b.type='button';b.onclick=fn;return b};
@@ -10,7 +10,7 @@ const labelDate=date=>date.split('-').reverse().join('/');
 function currentIdentity(){
  let id=null;try{id=API.dailyIdentity()}catch{}
  if(id!==actor){
-  window.CogitFirebaseTest?.reset();actor=id;data=null;inflight=null;lastPoll=0;revision++;rankCache.clear();simulationConfirmed=false;
+  window.CogitFirebaseTest?.reset();actor=id;data=null;inflight=null;lastPoll=0;revision++;rankCache.clear();finishSnapshots.clear();simulationConfirmed=false;
   if(dialog?.open)dialog.close();
   if(id)try{const saved=JSON.parse(window.CogitProfiles.storage.getItem(KEY)||'null');if(saved?.identity===id&&valid(saved.data))data=withLocal(saved.data)}catch{}
  }
@@ -26,6 +26,9 @@ function withLocal(r){
  return {...r,participations:own,participation:own.find(p=>p.date===r.definition.date)||null};
 }
 function save(r){data=withLocal(r);try{window.CogitProfiles.storage.setItem(KEY,JSON.stringify({identity:actor,data}))}catch{}}
+function primeFirebase(){
+ try{if(actor&&data?.firebase_config&&navigator.onLine)void window.CogitFirebaseTest?.prime?.(actor,data.firebase_config);}catch{}
+}
 function warmFirebase(date=null,force=false){
  const id=actor,config=data?.firebase_config;
  if(!id||!config||!navigator.onLine)return;
@@ -73,26 +76,52 @@ function schedule(){
  scheduled=setTimeout(()=>{scheduled=null;if(!document.querySelector('dialog[open]'))refresh().catch(e=>console.warn('Défi journalier',e.message))},350);
 }
 function localChanged(){currentIdentity();if(data)save(data);renderHome();renderDialog();}
-function started(id){if(!data)return;const items=data.participations.map(p=>p.run_id===id?{...p,status:'in_progress'}:p);save({...data,participations:items});renderHome()}
+function started(id){primeFirebase();if(!data)return;const items=data.participations.map(p=>p.run_id===id?{...p,status:'in_progress'}:p);save({...data,participations:items});renderHome()}
+function rememberFinishRanking(date,r){
+ const snap=r.finish_ranking;if(!Array.isArray(snap?.ranking))return;const own=snap.ranking.filter(x=>x.mine===true);
+ const fields=['reason','completed_grids','filled_cells','total_cells','play_time_ms','errors','aids','effective_time_ms','score'];
+ if(!snap||snap.date!==date||snap.ranking_version!=='2.6.4 TEST 1'||!Array.isArray(snap.ranking)||snap.total!==snap.ranking.length||own?.length!==1||!fields.every(k=>own[0][k]===r.result?.[k]))return;
+ const result={...snap,source:'Fin du défi',published_at:Date.now()};
+ finishSnapshots.set(date,{result,until:Date.now()+60000});
+ rankCache.set(date,result);
+ if(finishSnapshots.size>12)finishSnapshots.delete(finishSnapshots.keys().next().value);
+ if(rankCache.size>12)rankCache.delete(rankCache.keys().next().value);
+}
+async function optionalFinishToken(id){
+ try{return await window.CogitFirebaseTest?.finishToken?.(id)||null;}catch{return null;}
+}
+function acceptFinishGrant(id,date,r,proof){
+ try{return !!window.CogitFirebaseTest?.acceptFinishGrant?.(id,date,r.firebase_finish_grant,proof);}catch{return false;}
+}
 function flush(){
  if(sending||!navigator.onLine||!currentIdentity())return sending||Promise.resolve();
  let pending;try{pending=window.CogitDailyGame.entries().filter(c=>c.daily?.identity===actor&&c.daily.result&&!c.daily.sent)}catch{return Promise.resolve()}
  if(!pending.length)return Promise.resolve();
  const id=actor;
- sending=(async()=>{for(const c of pending){if(currentIdentity()!==id)return;try{const grid_details=window.CogitDailyGame.details?.(c);const r=await API.dailyFinish({date:c.daily.date,run_id:c.id,result:c.daily.result,...(grid_details?{grid_details}:{})});if(currentIdentity()!==id)return;rankCache.delete(c.daily.date);window.CogitFirebaseTest?.invalidate(c.daily.date);c.daily.sent=true;c.daily.serverResult=r.result;if(Array.isArray(r.result.grid_details))c.daily.detailSent=true;window.CogitDailyGame.put(c);if(data){const items=data.participations.map(p=>p.run_id===c.id?{...p,status:'finished',result:r.result,pending:false}:p);save({...data,participations:items});}renderHome();renderDialog();if(home())warmFirebase(c.daily.date)}catch(e){console.warn('Envoi du défi en attente',e.message)}}})().finally(()=>{sending=null});return sending;
+ sending=(async()=>{for(const c of pending){if(currentIdentity()!==id)return;try{const grid_details=window.CogitDailyGame.details?.(c);
+    const date=c.daily.date;
+    const proof=await optionalFinishToken(id);
+    if(currentIdentity()!==id)return;
+    const r=await API.dailyFinish({date,run_id:c.id,result:c.daily.result,...(grid_details?{grid_details}:{}),...(proof?.token?{firebase_id_token:proof.token}:{})});
+    if(currentIdentity()!==id)return;
+    rankCache.delete(date);window.CogitFirebaseTest?.invalidate(date);
+    const granted=acceptFinishGrant(id,date,r,proof);
+    rememberFinishRanking(date,r);
+    c.daily.sent=true;c.daily.serverResult=r.result;if(Array.isArray(r.result.grid_details))c.daily.detailSent=true;window.CogitDailyGame.put(c);if(data){const items=data.participations.map(p=>p.run_id===c.id?{...p,status:'finished',result:r.result,pending:false}:p);save({...data,participations:items});}renderHome();renderDialog();if(!granted)warmFirebase(date)}catch(e){console.warn('Envoi du défi en attente',e.message)}}})().finally(()=>{sending=null});return sending;
 }
 async function recoverGridDetails(id,date){
  try{
   const G=window.CogitDailyGame,c=G.entries().find(x=>x.daily?.identity===id&&x.daily.date===date&&x.daily.result&&x.daily.sent&&!x.daily.detailSent);
   const grid_details=G.details?.(c);if(!grid_details||currentIdentity()!==id)return;
-  const r=await API.dailyFinish({date,run_id:c.id,result:c.daily.result,grid_details});
+  const proof=await optionalFinishToken(id);if(currentIdentity()!==id)return;
+  const r=await API.dailyFinish({date,run_id:c.id,result:c.daily.result,grid_details,...(proof?.token?{firebase_id_token:proof.token}:{})});
   if(currentIdentity()!==id)return;
-  if(Array.isArray(r.result?.grid_details)){rankCache.delete(date);window.CogitFirebaseTest?.invalidate(date);c.daily.detailSent=true;c.daily.serverResult=r.result;G.put(c)}
+  if(Array.isArray(r.result?.grid_details)){rankCache.delete(date);window.CogitFirebaseTest?.invalidate(date);c.daily.detailSent=true;c.daily.serverResult=r.result;G.put(c);rememberFinishRanking(date,r);if(!acceptFinishGrant(id,date,r,proof))warmFirebase(date)}
  }catch(e){console.warn('Détail du défi non récupéré',e.message)}
 }
 function launch(p){
  const d=dialog,status=d?.querySelector('.daily-status');
- if(joining)return;joining=true;if(status)status.textContent='Chargement des grilles…';
+ if(joining)return;joining=true;primeFirebase();if(status)status.textContent='Chargement des grilles…';
  window.CDLDailyLaunch(p).then(()=>{if(dialog===d)d.close()}).catch(e=>{if(status)status.textContent=e.message;else alert(e.message)}).finally(()=>{joining=false});
 }
 function rule(p){const error_penalty_ms=p.definition?.error_penalty_ms??p.error_penalty_ms??15000;return {error_penalty_ms,aid_penalty_ms:p.definition?.aid_penalty_ms??p.aid_penalty_ms??(error_penalty_ms===20000?10000:0),duration_ms:p.definition?.duration_ms??1200000}}
@@ -148,9 +177,14 @@ async function loadRanking(forceSheets=false){
  try{
   await flush();if(!active())return;await recoverGridDetails(id,date);if(!active())return;
   const own=ownResult(date);
+  const recent=finishSnapshots.get(date);
+  finishSnapshots.delete(date);
+  const fromFinish=!forceSheets&&recent?.until>Date.now()?recent.result:null;
+  if(fromFinish){rankState={result:fromFinish,loading:true};renderDialog();}
   let r=null;
   if(!forceSheets&&!own?.pending)try{r=await window.CogitFirebaseTest?.read(date,id,own?.result);}catch{}
   if(!active())return;
+  if(!r&&fromFinish){r=fromFinish;warmFirebase(date);}
   if(!r){
    const t=performance.now();
    r=await API.dailyRanking(date);if(!active())return;
@@ -193,12 +227,12 @@ function comparison(body,r){
  if(missing){const note=node('p','n.d. : détail non disponible. Pour un ancien défi, le joueur peut ouvrir son classement sur l’appareil d’origine pour transmettre le détail conservé.');note.className='daily-comparison-legend';body.append(note);}
 }
 function renderRanking(body){
- if(!rankState||rankState.loading&&!rankState.result){body.append(node('p','Chargement du classement…'));return;}
+ if(!rankState||rankState.loading&&!rankState.result){body.append(node('p',ownResult(selectedDate)?.pending?'Enregistrement du résultat…':'Chargement du classement…'));return;}
  if(rankState.error){body.append(node('p',rankState.error),button('Réessayer',()=>loadRanking()));return;}
  const r=rankState.result;body.append(node('p',r.total+' joueur(s) classé(s)'));const reload=button('Actualiser',()=>loadRanking());reload.disabled=!!rankState.loading;const controls=node('div');controls.className='daily-ranking-controls';controls.append(reload,button(rankComparison?'Classement':'Comparaison par grille',()=>{rankComparison=!rankComparison;renderDialog()}));body.append(controls);if(rankState.loading||rankState.offline)body.append(node('p',rankState.loading?'Actualisation du dernier classement consulté…':'Dernier classement consulté · hors connexion'));
  if(window.CogitFirebaseTest?.available()&&navigator.onLine&&!rankState.loading&&!rankState.offline){
    controls.append(button('Vérifier sur Sheets',()=>loadRanking(true)));
-   const source=r.source==='Firebase'?'Firebase · '+r.read_ms+' ms · synchronisé à '+new Date(r.published_at).toLocaleTimeString('fr-FR',{timeZone:'Europe/Paris'}):'Apps Script · '+(r.read_ms??'—')+' ms · préparation ou secours';
+   const source=r.source==='Firebase'?'Firebase · '+r.read_ms+' ms · synchronisé à '+new Date(r.published_at).toLocaleTimeString('fr-FR',{timeZone:'Europe/Paris'}):r.source==='Fin du défi'?'Classement reçu avec le résultat · aucune lecture supplémentaire':'Apps Script · '+(r.read_ms??'—')+' ms · préparation ou secours';
    const status=node('p',source);status.className='daily-comparison-legend';body.append(status);
  }
  if(rankComparison){comparison(body,r);return;}
