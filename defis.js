@@ -10,7 +10,7 @@ const labelDate=date=>date.split('-').reverse().join('/');
 function currentIdentity(){
  let id=null;try{id=API.dailyIdentity()}catch{}
  if(id!==actor){
-  actor=id;data=null;inflight=null;lastPoll=0;revision++;rankCache.clear();simulationConfirmed=false;
+  window.CogitFirebaseTest?.reset();actor=id;data=null;inflight=null;lastPoll=0;revision++;rankCache.clear();simulationConfirmed=false;
   if(dialog?.open)dialog.close();
   if(id)try{const saved=JSON.parse(window.CogitProfiles.storage.getItem(KEY)||'null');if(saved?.identity===id&&valid(saved.data))data=withLocal(saved.data)}catch{}
  }
@@ -26,6 +26,12 @@ function withLocal(r){
  return {...r,participations:own,participation:own.find(p=>p.date===r.definition.date)||null};
 }
 function save(r){data=withLocal(r);try{window.CogitProfiles.storage.setItem(KEY,JSON.stringify({identity:actor,data}))}catch{}}
+function warmFirebase(date=null,force=false){
+ const id=actor,config=data?.firebase_config;
+ if(!id||!config||!navigator.onLine)return;
+ const dates=date?[date]:data.participations.filter(p=>finished(p)&&p.result&&!p.pending).map(p=>p.date).sort().reverse().slice(0,1);
+ if(dates.length)void window.CogitFirebaseTest?.warm(id,config,dates,force);
+}
 function simulationLabel(){
  if(!data?.simulation_date||data.simulation_date<=localDate())return '';
  return simulationConfirmed?'Simulation TEST : '+labelDate(data.simulation_date):'Vérification de la date de simulation…';
@@ -55,9 +61,10 @@ function refresh(force=false){
  const id=currentIdentity();renderHome();
  if(!ready||!id||!navigator.onLine||!home())return Promise.resolve();
  if(inflight)return inflight;
+ if(data?.firebase_config)warmFirebase();
  if(!force&&lastPoll&&Date.now()-lastPoll<60000&&today())return Promise.resolve();
  lastPoll=Date.now();const rev=revision;
- const task=(async()=>{const r=await API.dailyMy();if(currentIdentity()!==id||rev!==revision)return;if(!valid(r))throw Error('Défi indisponible.');simulationConfirmed=true;save(r);renderHome();renderDialog();flush()})().catch(e=>{if(task===inflight)lastPoll=0;throw e}).finally(()=>{if(task===inflight)inflight=null});
+ const task=(async()=>{const r=await API.dailyMy();if(currentIdentity()!==id||rev!==revision)return;if(!valid(r))throw Error('Défi indisponible.');simulationConfirmed=true;save(r);renderHome();renderDialog();warmFirebase();flush()})().catch(e=>{if(task===inflight)lastPoll=0;throw e}).finally(()=>{if(task===inflight)inflight=null});
  inflight=task;return task;
 }
 function schedule(){
@@ -72,7 +79,7 @@ function flush(){
  let pending;try{pending=window.CogitDailyGame.entries().filter(c=>c.daily?.identity===actor&&c.daily.result&&!c.daily.sent)}catch{return Promise.resolve()}
  if(!pending.length)return Promise.resolve();
  const id=actor;
- sending=(async()=>{for(const c of pending){if(currentIdentity()!==id)return;try{const grid_details=window.CogitDailyGame.details?.(c);const r=await API.dailyFinish({date:c.daily.date,run_id:c.id,result:c.daily.result,...(grid_details?{grid_details}:{})});if(currentIdentity()!==id)return;c.daily.sent=true;c.daily.serverResult=r.result;if(Array.isArray(r.result.grid_details))c.daily.detailSent=true;window.CogitDailyGame.put(c);if(data){const items=data.participations.map(p=>p.run_id===c.id?{...p,status:'finished',result:r.result,pending:false}:p);save({...data,participations:items});}renderHome();renderDialog()}catch(e){console.warn('Envoi du défi en attente',e.message)}}})().finally(()=>{sending=null});return sending;
+ sending=(async()=>{for(const c of pending){if(currentIdentity()!==id)return;try{const grid_details=window.CogitDailyGame.details?.(c);const r=await API.dailyFinish({date:c.daily.date,run_id:c.id,result:c.daily.result,...(grid_details?{grid_details}:{})});if(currentIdentity()!==id)return;rankCache.delete(c.daily.date);window.CogitFirebaseTest?.invalidate(c.daily.date);c.daily.sent=true;c.daily.serverResult=r.result;if(Array.isArray(r.result.grid_details))c.daily.detailSent=true;window.CogitDailyGame.put(c);if(data){const items=data.participations.map(p=>p.run_id===c.id?{...p,status:'finished',result:r.result,pending:false}:p);save({...data,participations:items});}renderHome();renderDialog();if(home())warmFirebase(c.daily.date)}catch(e){console.warn('Envoi du défi en attente',e.message)}}})().finally(()=>{sending=null});return sending;
 }
 async function recoverGridDetails(id,date){
  try{
@@ -80,7 +87,7 @@ async function recoverGridDetails(id,date){
   const grid_details=G.details?.(c);if(!grid_details||currentIdentity()!==id)return;
   const r=await API.dailyFinish({date,run_id:c.id,result:c.daily.result,grid_details});
   if(currentIdentity()!==id)return;
-  if(Array.isArray(r.result?.grid_details)){c.daily.detailSent=true;c.daily.serverResult=r.result;G.put(c)}
+  if(Array.isArray(r.result?.grid_details)){rankCache.delete(date);window.CogitFirebaseTest?.invalidate(date);c.daily.detailSent=true;c.daily.serverResult=r.result;G.put(c)}
  }catch(e){console.warn('Détail du défi non récupéré',e.message)}
 }
 function launch(p){
@@ -130,7 +137,7 @@ function resultActions(row,p){
  const actions=node('div');actions.className='daily-result-actions';
  actions.append(button('Détails',()=>selectResult('details',p.date)),button('Classement',()=>selectResult('ranking',p.date)));row.append(actions);
 }
-async function loadRanking(){
+async function loadRanking(forceSheets=false){
  const id=currentIdentity(),date=selectedDate,d=dialog,seq=++rankSeq;
  const active=()=>dialog===d&&d?.open&&currentIdentity()===id&&selectedDate===date&&view==='ranking'&&seq===rankSeq;
  if(!active())return;
@@ -140,7 +147,16 @@ async function loadRanking(){
  if(!navigator.onLine){rankState=cached?{result:cached,offline:true}:{error:'Connexion Internet nécessaire pour obtenir le classement.'};renderDialog();return;}
  try{
   await flush();if(!active())return;await recoverGridDetails(id,date);if(!active())return;
-  const r=await API.dailyRanking(date);if(!active())return;
+  const own=ownResult(date);
+  let r=null;
+  if(!forceSheets&&!own?.pending)try{r=await window.CogitFirebaseTest?.read(date,id,own?.result);}catch{}
+  if(!active())return;
+  if(!r){
+   const t=performance.now();
+   r=await API.dailyRanking(date);if(!active())return;
+   r={...r,source:'Apps Script',read_ms:Math.round(performance.now()-t)};
+   warmFirebase(date,true);
+  }
   rankCache.delete(date);rankCache.set(date,r);if(rankCache.size>12)rankCache.delete(rankCache.keys().next().value);
   rankState={result:r};
  }catch(e){if(!active())return;rankCache.delete(date);rankState={error:e.message}}
@@ -178,12 +194,12 @@ function comparison(body,r){
 }
 function renderRanking(body){
  if(!rankState||rankState.loading&&!rankState.result){body.append(node('p','Chargement du classement…'));return;}
- if(rankState.error){body.append(node('p',rankState.error),button('Réessayer',loadRanking));return;}
- const r=rankState.result;body.append(node('p',r.total+' joueur(s) classé(s)'));const reload=button('Actualiser',loadRanking);reload.disabled=!!rankState.loading;const controls=node('div');controls.className='daily-ranking-controls';controls.append(reload,button(rankComparison?'Classement':'Comparaison par grille',()=>{rankComparison=!rankComparison;renderDialog()}));body.append(controls);if(rankState.loading||rankState.offline)body.append(node('p',rankState.loading?'Actualisation du dernier classement consulté…':'Dernier classement consulté · hors connexion'));
- if(window.CogitFirebaseTest?.available()&&navigator.onLine&&!rankState.loading){
-   const b=button('Test Firebase',()=>{b.disabled=true;status.textContent='Mesure Firebase en cours…';const id=currentIdentity(),date=r.date;window.CogitFirebaseTest.run(date,id,()=>currentIdentity()===id&&dialog?.open&&view==='ranking'&&selectedDate===date).then(msg=>{if(status.isConnected)status.textContent=msg;}).catch(e=>{if(status.isConnected)status.textContent='Échec TEST Firebase : '+e.message;}).finally(()=>{b.disabled=false;});});
-   const status=node('p','');status.className='daily-comparison-legend';status.style.whiteSpace='pre-line';status.setAttribute('role','status');
-   body.append(b,status);
+ if(rankState.error){body.append(node('p',rankState.error),button('Réessayer',()=>loadRanking()));return;}
+ const r=rankState.result;body.append(node('p',r.total+' joueur(s) classé(s)'));const reload=button('Actualiser',()=>loadRanking());reload.disabled=!!rankState.loading;const controls=node('div');controls.className='daily-ranking-controls';controls.append(reload,button(rankComparison?'Classement':'Comparaison par grille',()=>{rankComparison=!rankComparison;renderDialog()}));body.append(controls);if(rankState.loading||rankState.offline)body.append(node('p',rankState.loading?'Actualisation du dernier classement consulté…':'Dernier classement consulté · hors connexion'));
+ if(window.CogitFirebaseTest?.available()&&navigator.onLine&&!rankState.loading&&!rankState.offline){
+   controls.append(button('Vérifier sur Sheets',()=>loadRanking(true)));
+   const source=r.source==='Firebase'?'Firebase · '+r.read_ms+' ms · synchronisé à '+new Date(r.published_at).toLocaleTimeString('fr-FR',{timeZone:'Europe/Paris'}):'Apps Script · '+(r.read_ms??'—')+' ms · préparation ou secours';
+   const status=node('p',source);status.className='daily-comparison-legend';body.append(status);
  }
  if(rankComparison){comparison(body,r);return;}
  body.append(table(['Rang','Joueur','Score / temps final','Temps de jeu','Pénalités','Aides'],r.ranking.map(x=>({mine:x.mine,values:[x.rank,x.pseudo,rankScoreTime(x,r),duration(x.play_time_ms),duration(window.CogitDailyGame.penalties(x,r)),x.aids]}))));

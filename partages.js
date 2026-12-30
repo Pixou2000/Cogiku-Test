@@ -54,7 +54,7 @@ window.CogitPartages=Object.freeze({
   dailyJoin:async date=>{const r=await call('daily_join',{date});if(r.participation_version!=='2.6.4 TEST 1'||!r.participation?.allowed_here||r.participation.date!==date)throw Error('Inscription défi invalide.');return r;},
   dailyBegin:async(data)=>{const r=await call('daily_begin',data);if(r.play_version!=='2.6.4 TEST 1'||r.participation?.status!=='in_progress')throw Error('Serveur défi TEST 6.2.1 incompatible.');return r;},
   dailyRanking:async date=>{const r=await call('daily_ranking',{date});if(r.ranking_version!=='2.6.4 TEST 1'||r.date!==date||!Array.isArray(r.ranking)||r.total!==r.ranking.length||![15000,20000,30000].includes(r.error_penalty_ms)||r.ranking.filter(x=>x.mine===true).length!==1)throw Error('Serveur classement TEST 7 incompatible.');return r;},
-  dailyFirebaseMirror:(date,firebase_id_token)=>call('daily_firebase_mirror',{date,firebase_id_token}),
+  dailyFirebasePrepare:(dates,firebase_id_token)=>call('daily_firebase_prepare',{dates,firebase_id_token}),
   dailyFinish:async(data)=>{const r=await call('daily_finish',data);if(r.play_version!=='2.6.4 TEST 1'||!r.result)throw Error('Serveur défi TEST 6.2.1 incompatible.');return r;},
   notifications:()=>call('share_notifications'),
   readNotification:event_id=>call('share_notification_read',{event_id})
