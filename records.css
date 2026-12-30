@@ -40,3 +40,6 @@
  .rec-table small{font-size:.74em}
  .rec-section h3{font-size:clamp(11px,3.6vw,16px)}
 }
+
+.rec-controls .rec-scenario{flex:1 1 200px;max-width:100%;min-width:0;font-size:.88rem}
+.rec-simulation-note{margin:6px 0;font-size:.85rem;color:#526174;line-height:1.35}

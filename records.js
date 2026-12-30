@@ -1,9 +1,16 @@
-/* Cogiku V2.7.0 TEST 1. Classements de grilles ; aucune publication de parties.
+/* Cogiku V2.7.0 TEST 1.1. Classements de grilles ; aucune publication de parties.
    La communauté est FICTIVE. Le document Firebase TEST contient uniquement
    ces mêmes données de démonstration ; le profil courant est fusionné localement. */
 (()=>{'use strict';
 const GROUPS=[['2x3','3x2'],['3x3'],['3x4','4x3'],['4x4'],['4x5','5x4'],['5x5'],['5x6']];
 const PERIODS=[['7','7 jours'],['30','30 jours'],['12m','12 mois'],['all','Toujours']];
+const SCENARIOS=[
+ ['best','1er personnel et communauté'],
+ ['middle','Au milieu du Top 10 personnel'],
+ ['personal','Top 10 personnel uniquement'],
+ ['community','Top 50 communauté uniquement'],
+ ['none','Aucun nouveau record']
+];
 const DAY=86400000, MINE='local-test-profile', FIXTURE_VERSION='records-test-v1';
 const category=format=>GROUPS.find(g=>g.includes(format))?.[0]||null;
 const label=format=>GROUPS.find(g=>g[0]===format)?.join(' / ').replaceAll('x','×')||'';
@@ -78,20 +85,76 @@ function qualifying(own,others,ids,now){
  }
  return found;
 }
-const core={GROUPS,PERIODS,category,label,fixtureRows,decodeFixture,personalRows,cutoff,compare,rank,model,window10,qualifying};
+// Simulations en mémoire uniquement : les scores sont évalués par le même
+// comparateur et le même modèle que les classements et les annonces réelles.
+function simulation(own,others,format,scenario,now,pseudo='Moi'){
+ const actual=own.filter(r=>category(r.format)===format);
+ const used=new Set(actual.map(r=>r.gridId));let n=1;
+ const nextGrid=()=>{let gridId;do{gridId=format+'-'+String(n++).padStart(4,'0')}while(used.has(gridId));used.add(gridId);return gridId};
+ const row=(id,gridId,score)=>({id,gridId,format,player:MINE,pseudo,timeMs:score.timeMs,attempt:score.attempt,aids:score.aids,errors:score.errors,date:now-1,mine:true});
+ const gridId=nextGrid(),id='preview-record';
+ function choose(base){
+  const ranked=rank([...base,...others],format,'all',now);
+  const ownRanked=ranked.filter(r=>r.mine),candidates=new Map();
+  function add(attempt,aids,errors,timeMs){
+   if(![attempt,aids,errors,timeMs].every(Number.isSafeInteger)||attempt<1||aids<0||errors<0||timeMs<1)return;
+   const r=row(id,gridId,{attempt,aids,errors,timeMs});candidates.set([attempt,aids,errors,timeMs].join('/'),r);
+  }
+  add(1,0,0,15000);add(1,0,0,1);
+  for(const r of ranked){
+   for(const dt of [-1000,-1,0,1,1000])add(r.attempt,r.aids,r.errors,r.timeMs+dt);
+  }
+  const maxAttempt=ranked.reduce((n,r)=>Math.max(n,r.attempt),1);
+  add(maxAttempt+1,0,0,60000);
+  let best=null,fitness=Infinity;
+  for(const r of candidates.values()){
+   const pr=1+ownRanked.filter(x=>compare(x,r)<0).length;
+   const cr=1+ranked.filter(x=>compare(x,r)<0).length;
+   let cost=Infinity;
+   if(scenario==='best'&&pr===1&&cr===1)cost=Math.abs(r.timeMs-15000);
+   if(scenario==='middle'&&pr>=2&&pr<=10)cost=100000*Math.abs(pr-7)+(cr>50?10000:0)+Math.abs(cr-25);
+   if(scenario==='personal'&&pr<=10&&cr>50)cost=100000*Math.abs(pr-10)+Math.abs(cr-65);
+   if(scenario==='community'&&pr>10&&cr<=50)cost=100000*Math.abs(pr-11)+Math.abs(cr-35);
+   if(scenario==='none'&&pr>10&&cr>50)cost=100000*Math.abs(pr-11)+Math.abs(cr-75);
+   // À rang égal, préférer un temps rond pour que la différence soit lisible.
+   if(Number.isFinite(cost))cost+=r.timeMs%1000===0?0:0.1;
+   if(cost<fitness){fitness=cost;best=r}
+  }
+  if(!best)return null;
+  const m=model([...base,best],others,format,'all',now);
+  const personalRank=m.personal.find(r=>r.id===id)?.personalRank||null;
+  const communityRank=m.community.find(r=>r.mine&&r.id===id)?.rank||null;
+  const qualified=qualifying([...base,best],others,[id],now).length>0;
+  return {candidate:best,personalRank,communityRank,qualified};
+ }
+ let result=choose(actual);
+ if(result)return {...result,base:null,synthetic:false};
+ // Certaines configurations sont mathématiquement impossibles avec
+ // l'historique réel (ex. moins de dix grilles distinctes pour le Top 50 seul).
+ // Un historique de remplacement, explicitement fictif, permet quand même
+ // de couvrir tous les cas de test. Il ne sort jamais de la boîte de dialogue.
+ const base=[];
+ for(let i=0;i<12;i++){
+  const fast=scenario!=='personal'||i<9;
+  base.push(row('preview-base-'+i,nextGrid(),{attempt:fast?1:3,aids:0,errors:0,timeMs:fast?(5+i)*1000:(60+i)*1000}));
+ }
+ result=choose(base);
+ return result?{...result,base,synthetic:true}:null;
+}
+const core={GROUPS,PERIODS,SCENARIOS,category,label,fixtureRows,decodeFixture,personalRows,cutoff,compare,rank,model,window10,qualifying,simulation};
 if(typeof module!=='undefined'&&module.exports){module.exports=core;return;}
 const $=id=>document.getElementById(id);
 const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 const button=(text,action)=>{const b=node('button',text);b.type='button';b.onclick=action;return b};
 let hooks,dialog=null,remote=null,loading=null,requestVersion=0,source='local',readMs=null,actor=null;
-const state={format:'2x3',period:'all',view:'both',focus:null,announcements:[],current:0,preview:null};
+const state={format:'2x3',period:'all',view:'both',focus:null,announcements:[],current:0,preview:null,simulation:null,scenario:'middle'};
 function myRows(){
  const games=hooks.games(),attempts=hooks.attempts(games);
  return personalRows(games,attempts,hooks.pseudo(),hooks.renumber);
 }
 function otherRows(now){return decodeFixture(remote||fixtureRows(),now)}
 function snapshot(){
- const now=Date.now(),own=myRows();
+ const now=Date.now(),own=state.simulation?.base?.slice()||myRows();
  if(state.preview)own.push(state.preview);
  return {now,own,others:otherRows(now)};
 }
@@ -126,7 +189,7 @@ function render(){
  if(!dialog?.open)return;
  const {now,own,others}=snapshot(),m=model(own,others,state.format,state.period,now);
  const isNew=state.focus!==null;
- const title=state.preview?'Simulation de record':isNew?'Nouveau record !':'Records de grilles';
+ const title=state.simulation?'Simulation de record':isNew?'Nouveau record !':'Records de grilles';
  const content=node('div',undefined,'rec-content');
  content.append(node('h2',title,'rec-title'+(isNew?' rec-title-new':'')));
  const banner=node('p','TEST · Joueurs fictifs, rangs simulés. Tes données restent sur cet appareil.','rec-banner');content.append(banner);
@@ -140,9 +203,16 @@ function render(){
  for(const [f] of GROUPS){const opt=node('option',label(f));opt.value=f;format.append(opt);}
  for(const [p,l] of PERIODS){const opt=node('option',l);opt.value=p;period.append(opt);}
  format.value=state.format;format.setAttribute('aria-label','Format');period.value=state.period;period.setAttribute('aria-label','Période');
- format.onchange=()=>{state.format=format.value;state.focus=null;state.preview=null;state.announcements=[];state.view='both';render()};
- period.onchange=()=>{state.period=period.value;state.focus=null;state.preview=null;state.announcements=[];state.view='both';render()};
+ format.onchange=()=>{state.format=format.value;state.focus=null;state.preview=null;state.simulation=null;state.announcements=[];state.view='both';render()};
+ period.onchange=()=>{state.period=period.value;state.focus=null;state.preview=null;state.simulation=null;state.announcements=[];state.view='both';render()};
  controls.append(format,period);content.append(controls);
+ if(state.simulation){
+  const sim=state.simulation;
+  content.append(node('p',SCENARIOS.find(([key])=>key===sim.scenario)[1]+
+   (sim.synthetic?' · Historique personnel fictif pour ce scénario.':' · Historique personnel actuel.'),
+   'rec-simulation-note'));
+  if(!sim.qualified)content.append(node('p','Aucun nouveau record : les classements ne s’ouvriraient pas automatiquement après la partie.','rec-simulation-note'));
+ }
  if(isNew){
   const community=m.community.find(r=>r.mine&&r.id===state.focus),personal=m.personal.find(r=>r.id===state.focus);
   const ranks=[personal?'Personnel : '+personal.personalRank+' / 10':null,community&&community.rank<=50?'Communauté : '+community.rank+' / 50':null].filter(Boolean).join(' · ');
@@ -162,7 +232,14 @@ function render(){
  const actions=node('div',undefined,'rec-controls');
  actions.append(button(state.view==='full'?'Retour aux deux listes':'Voir le Top 50',()=>{state.view=state.view==='both'?'full':'both';render()}));
  actions.append(button('Actualiser',()=>{load(true);render()}));
- if(!isNew)actions.append(button('Simuler un record',simulate));
+ if(!isNew||state.simulation){
+  const scenario=node('select',undefined,'rec-scenario');
+  scenario.setAttribute('aria-label','Scénario de simulation');
+  for(const [key,label] of SCENARIOS){const opt=node('option',label);opt.value=key;scenario.append(opt)}
+  scenario.value=state.scenario;scenario.onchange=()=>{state.scenario=scenario.value};
+  actions.append(scenario,button('Simuler un record',simulate));
+  if(state.simulation)actions.append(button('Quitter la simulation',()=>show(state.format)));
+ }
  actions.append(button('Fermer',()=>dialog.close()));content.append(actions);
  const sourceLabel=source==='firebase'?'Firebase TEST · '+readMs+' ms':source==='pending'?'Connexion Firebase TEST…':'Démonstration locale (Firebase non vérifié)';
  content.append(node('p',sourceLabel,'rec-legend'));
@@ -189,28 +266,30 @@ function load(force=false){
 function open(){
  if(!dialog){
   dialog=node('dialog',undefined,'rec-dialog');document.body.append(dialog);
-  dialog.addEventListener('close',()=>{dialog.remove();dialog=null;state.preview=null;state.focus=null;state.announcements=[]});
+  dialog.addEventListener('close',()=>{dialog.remove();dialog=null;state.preview=null;state.simulation=null;state.focus=null;state.announcements=[]});
   dialog.showModal();
  }
  load();render();
 }
 function show(format=null){
- Object.assign(state,{format:category(format)||state.format,period:'all',view:'both',focus:null,announcements:[],current:0,preview:null});
+ Object.assign(state,{format:category(format)||state.format,period:'all',view:'both',focus:null,announcements:[],current:0,preview:null,simulation:null});
  open();
 }
 function announce(ids){
  if(!hooks||!ids?.length)return false;
  const now=Date.now(),own=myRows(),found=qualifying(own,otherRows(now),ids,now);
  if(!found.length)return false;
- Object.assign(state,{format:found[0].format,period:'all',view:'both',focus:found[0].id,announcements:found,current:0,preview:null});
+ Object.assign(state,{format:found[0].format,period:'all',view:'both',focus:found[0].id,announcements:found,current:0,preview:null,simulation:null});
  open();return true;
 }
 function simulate(){
- const now=Date.now(),own=myRows(),id='preview-record',format=state.format;
- const used=new Set(own.map(r=>r.gridId));let n=1;
- while(used.has(format+'-'+String(n).padStart(4,'0')))n++;
- state.preview={id,gridId:format+'-'+String(n).padStart(4,'0'),format,player:MINE,pseudo:hooks.pseudo()||'Moi',timeMs:15000,attempt:1,aids:0,errors:0,date:now-1,mine:true};
- Object.assign(state,{period:'all',view:'both',focus:id,announcements:[{format,id}],current:0});
+ const now=Date.now(),format=state.format;
+ const sim=simulation(myRows(),otherRows(now),format,state.scenario,now,hooks.pseudo()||'Moi');
+ if(!sim){console.warn('Scénario de simulation indisponible');return}
+ const id=sim.candidate.id;
+ Object.assign(state,{period:'all',view:'both',simulation:{...sim,scenario:state.scenario},
+  preview:sim.qualified?sim.candidate:null,focus:sim.qualified?id:null,
+  announcements:sim.qualified?[{format,id}]:[],current:0});
  render();
 }
 function init(h){
