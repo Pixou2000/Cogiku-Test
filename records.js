@@ -1,4 +1,4 @@
-/* Cogiku V2.7.0 TEST 1.1. Classements de grilles ; aucune publication de parties.
+/* Cogiku V2.7.0 TEST 2C. Classements de grilles ; aucune publication de parties.
    La communauté est FICTIVE. Le document Firebase TEST contient uniquement
    ces mêmes données de démonstration ; le profil courant est fusionné localement. */
 (()=>{'use strict';
@@ -141,18 +141,40 @@ function simulation(own,others,format,scenario,now,pseudo='Moi'){
  result=choose(base);
  return result?{...result,base,synthetic:true}:null;
 }
-const core={GROUPS,PERIODS,SCENARIOS,category,label,fixtureRows,decodeFixture,personalRows,cutoff,compare,rank,model,window10,qualifying,simulation};
+const hashOK=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+function decodeSnapshot(payload){
+ const data=typeof payload==='string'?JSON.parse(payload):payload;
+ if(data?.version!=='records-real-test-v1'||!Number.isSafeInteger(data.generatedAt)||data.generatedAt<=0||!data.periods)throw Error('Snapshot TEST invalide.');
+ const validRow=(r,format,total)=>r&&hashOK(r.id)&&hashOK(r.playerKey)&&typeof r.pseudo==='string'&&r.pseudo.length>0&&typeof r.gridId==='string'&&/^\d+x\d+-\d{4,}$/.test(r.gridId)&&category(r.gridId.split('-')[0])===format&&[r.rank,r.attempt,r.aids,r.errors,r.timeMs].every(Number.isSafeInteger)&&r.rank>=1&&r.rank<=total&&r.attempt>=1&&r.aids>=0&&r.errors>=0&&r.timeMs>=1;
+ for(const [period] of PERIODS)for(const [format] of GROUPS){
+  const d=data.periods[period]?.[format];
+  if(!d||!Number.isSafeInteger(d.total)||d.total<0||!Array.isArray(d.top50)||d.top50.length!==Math.min(50,d.total)||!d.personal||Array.isArray(d.personal))throw Error('Catégorie TEST invalide.');
+  if(!d.top50.every((r,i)=>validRow(r,format,d.total)&&r.rank===i+1))throw Error('Top 50 TEST invalide.');
+  for(const [k,rows] of Object.entries(d.personal)){
+   if(!hashOK(k)||!Array.isArray(rows)||!rows.length||rows.length>10||!rows.every((r,i)=>validRow(r,format,d.total)&&r.playerKey===k&&(i===0||rows[i-1].rank<r.rank)))throw Error('Top 10 TEST invalide.');
+  }
+ }
+ return data;
+}
+function serverModel(data,playerKey,format,period){
+ const d=data?.periods?.[period]?.[format];
+ if(!d)return {personal:[],community:[],top50:[]};
+ const top50=d.top50.map(r=>({...r,mine:r.playerKey===playerKey}));
+ const personal=(Object.prototype.hasOwnProperty.call(d.personal,playerKey)?d.personal[playerKey]:[]).map((r,i)=>({...r,mine:true,personalRank:i+1}));
+ return {personal,community:top50,top50};
+}
+const core={GROUPS,PERIODS,SCENARIOS,category,label,fixtureRows,decodeFixture,personalRows,cutoff,compare,rank,model,window10,qualifying,simulation,decodeSnapshot,serverModel};
 if(typeof module!=='undefined'&&module.exports){module.exports=core;return;}
 const $=id=>document.getElementById(id);
 const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 const button=(text,action)=>{const b=node('button',text);b.type='button';b.onclick=action;return b};
-let hooks,dialog=null,remote=null,loading=null,requestVersion=0,source='local',readMs=null,actor=null;
+let hooks,dialog=null,remote=null,loading=null,requestVersion=0,source='local',readMs=null,actor=null,playerKey=null;
 const state={format:'2x3',period:'all',view:'both',focus:null,announcements:[],current:0,preview:null,simulation:null,scenario:'middle'};
 function myRows(){
  const games=hooks.games(),attempts=hooks.attempts(games);
  return personalRows(games,attempts,hooks.pseudo(),hooks.renumber);
 }
-function otherRows(now){return decodeFixture(remote||fixtureRows(),now)}
+function otherRows(now){return decodeFixture(fixtureRows(),now)}
 function snapshot(){
  const now=Date.now(),own=state.simulation?.base?.slice()||myRows();
  if(state.preview)own.push(state.preview);
@@ -187,12 +209,14 @@ function switchFocus(n){
 }
 function render(){
  if(!dialog?.open)return;
- const {now,own,others}=snapshot(),m=model(own,others,state.format,state.period,now);
+ if(identity()!==actor){remote=null;playerKey=null;source='local';load(true);}
+ const simulated=!!state.simulation;
+ const m=simulated?(()=>{const {now,own,others}=snapshot();return model(own,others,state.format,state.period,now)})():serverModel(remote,playerKey,state.format,state.period);
  const isNew=state.focus!==null;
  const title=state.simulation?'Simulation de record':isNew?'Nouveau record !':'Records de grilles';
  const content=node('div',undefined,'rec-content');
  content.append(node('h2',title,'rec-title'+(isNew?' rec-title-new':'')));
- const banner=node('p','TEST · Joueurs fictifs, rangs simulés. Tes données restent sur cet appareil.','rec-banner');content.append(banner);
+ const banner=node('p',simulated?'SIMULATION · Joueurs fictifs, rangs simulés. Aucune écriture.':'TEST · Records réels des profils TEST · instantané serveur.','rec-banner');content.append(banner);
  if(state.announcements.length>1){
   const nav=node('div',undefined,'rec-controls');
   const prev=button('←',()=>switchFocus(state.current-1));prev.disabled=state.current===0;
@@ -241,24 +265,30 @@ function render(){
   if(state.simulation)actions.append(button('Quitter la simulation',()=>show(state.format)));
  }
  actions.append(button('Fermer',()=>dialog.close()));content.append(actions);
- const sourceLabel=source==='firebase'?'Firebase TEST · '+readMs+' ms':source==='pending'?'Connexion Firebase TEST…':'Démonstration locale (Firebase non vérifié)';
+ const sourceLabel=simulated?'Simulation locale — aucun résultat réel publié':source==='firebase'?'Firebase TEST · '+readMs+' ms':source==='pending'?'Connexion Firebase TEST…':remote?'Firebase indisponible — dernier instantané affiché':'Firebase indisponible — aucun classement chargé';
+ if(!simulated&&remote)content.append(node('p','Classements calculés le '+new Date(remote.generatedAt).toLocaleString('fr-FR')+' · publication manuelle TEST 2C','rec-legend'));
  content.append(node('p',sourceLabel,'rec-legend'));
  dialog.replaceChildren(content);
  const focusRow=dialog.querySelector('.rec-new');if(state.view==='full'&&focusRow)focusRow.scrollIntoView({block:'nearest'});
 }
-function identity(){return hooks?.identity?.()||null}
+function identity(){try{return hooks?.identity?.()||null}catch{return null}}
 function load(force=false){
  const id=identity();
- if(id!==actor){actor=id;remote=null;source='local';requestVersion++;loading=null;}
+ if(id!==actor){actor=id;remote=null;playerKey=null;source='local';requestVersion++;loading=null;}
  if(loading||(!force&&remote))return loading;
- if(typeof hooks.fetchFixture!=='function')return;
+ if(!id||typeof hooks.fetchSnapshot!=='function')return;
  const v=++requestVersion;source='pending';
- loading=Promise.resolve().then(()=>hooks.fetchFixture()).then(r=>{
+ loading=Promise.resolve().then(async()=>{
+  const player=hooks.playerId?.();
+  if(typeof player!=='string'||!player)throw Error('Profil TEST indisponible.');
+  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('player:'+player));
+  const key=Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+  const r=await hooks.fetchSnapshot();
   if(v!==requestVersion||identity()!==id)return;
   if(!r)throw Error('Firebase TEST indisponible.');
-  decodeFixture(r.payload,Date.now());remote=typeof r.payload==='string'?JSON.parse(r.payload):r.payload;
-  source='firebase';readMs=Math.max(0,Math.round(r.read_ms||0));
- }).catch(()=>{if(v===requestVersion){remote=null;source='local'}}).finally(()=>{
+  const next=decodeSnapshot(r.payload);
+  remote=next;playerKey=key;source='firebase';readMs=Math.max(0,Math.round(r.read_ms||0));
+ }).catch(()=>{if(v===requestVersion){source='local'}}).finally(()=>{
   if(v===requestVersion){loading=null;render()}
  });
  return loading;
@@ -269,18 +299,16 @@ function open(){
   dialog.addEventListener('close',()=>{dialog.remove();dialog=null;state.preview=null;state.simulation=null;state.focus=null;state.announcements=[]});
   dialog.showModal();
  }
- load();render();
+ load(true);render();
 }
 function show(format=null){
  Object.assign(state,{format:category(format)||state.format,period:'all',view:'both',focus:null,announcements:[],current:0,preview:null,simulation:null});
  open();
 }
 function announce(ids){
- if(!hooks||!ids?.length)return false;
- const now=Date.now(),own=myRows(),found=qualifying(own,otherRows(now),ids,now);
- if(!found.length)return false;
- Object.assign(state,{format:found[0].format,period:'all',view:'both',focus:found[0].id,announcements:found,current:0,preview:null,simulation:null});
- open();return true;
+ // TEST 2C: snapshot publié manuellement. Ne pas faire une fausse annonce
+ // à partir d'un instantané antérieur ou de la communauté fictive.
+ return false;
 }
 function simulate(){
  const now=Date.now(),format=state.format;

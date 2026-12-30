@@ -358,11 +358,13 @@ function init(){
  for(const e of ['focus','online'])window.addEventListener(e,()=>{schedule();flush()});window.addEventListener('offline',renderHome);document.addEventListener('visibilitychange',schedule);
  setInterval(schedule,60000);schedule();
 }
-async function recordsFixture(){
+async function recordsDocument(method){
  const id=currentIdentity();if(!id||!navigator.onLine)return null;
  if(!data?.firebase_config&&home())try{await refresh(true)}catch{}
  if(currentIdentity()!==id||!data?.firebase_config)return null;
- return window.CogitFirebaseTest?.recordsFixture(id,data.firebase_config);
+ return window.CogitFirebaseTest?.[method]?.(id,data.firebase_config);
 }
-window.CogitDaily={init,onHome:schedule,refresh,localChanged,started,flush,showRanking:date=>open('ranking',date),dialogOpen:()=>!!dialog?.open,recordsFixture};
+const recordsFixture=()=>recordsDocument("recordsFixture");
+const recordsSnapshot=()=>recordsDocument("recordsSnapshot");
+window.CogitDaily={init,onHome:schedule,refresh,localChanged,started,flush,showRanking:date=>open('ranking',date),dialogOpen:()=>!!dialog?.open,recordsFixture,recordsSnapshot};
 })();
