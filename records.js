@@ -1,6 +1,4 @@
-/* Cogiku V2.7.0 TEST 2C. Classements de grilles ; aucune publication de parties.
-   La communauté est FICTIVE. Le document Firebase TEST contient uniquement
-   ces mêmes données de démonstration ; le profil courant est fusionné localement. */
+/* Cogiku V2.7.0 TEST 3B — classements confirmés Firebase TEST + SIM. */
 (()=>{'use strict';
 const GROUPS=[['2x3','3x2'],['3x3'],['3x4','4x3'],['4x4'],['4x5','5x4'],['5x5'],['5x6']];
 const PERIODS=[['7','7 jours'],['30','30 jours'],['12m','12 mois'],['all','Toujours']];
@@ -163,12 +161,13 @@ function serverModel(data,playerKey,format,period){
  const personal=(Object.prototype.hasOwnProperty.call(d.personal,playerKey)?d.personal[playerKey]:[]).map((r,i)=>({...r,mine:true,personalRank:i+1}));
  return {personal,community:top50,top50};
 }
-const core={GROUPS,PERIODS,SCENARIOS,category,label,fixtureRows,decodeFixture,personalRows,cutoff,compare,rank,model,window10,qualifying,simulation,decodeSnapshot,serverModel};
+const core={GROUPS,PERIODS,SCENARIOS,category,label,fixtureRows,decodeFixture,personalRows,cutoff,compare,rank,model,window10,qualifying,simulation,decodeSnapshot,serverModel,confirmed};
 if(typeof module!=='undefined'&&module.exports){module.exports=core;return;}
 const $=id=>document.getElementById(id);
 const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 const button=(text,action)=>{const b=node('button',text);b.type='button';b.onclick=action;return b};
 let hooks,dialog=null,remote=null,loading=null,requestVersion=0,source='local',readMs=null,actor=null,playerKey=null;
+let pendingAnnouncements=new Map(),polling=false,lastPoll=0,timer=null;
 const state={format:'2x3',period:'all',view:'both',focus:null,announcements:[],current:0,preview:null,simulation:null,scenario:'middle'};
 function myRows(){
  const games=hooks.games(),attempts=hooks.attempts(games);
@@ -266,7 +265,7 @@ function render(){
  }
  actions.append(button('Fermer',()=>dialog.close()));content.append(actions);
  const sourceLabel=simulated?'Simulation locale — aucun résultat réel publié':source==='firebase'?'Firebase TEST · '+readMs+' ms':source==='pending'?'Connexion Firebase TEST…':remote?'Firebase indisponible — dernier instantané affiché':'Firebase indisponible — aucun classement chargé';
- if(!simulated&&remote)content.append(node('p','Classements calculés le '+new Date(remote.generatedAt).toLocaleString('fr-FR')+' · publication manuelle TEST 2C','rec-legend'));
+ if(!simulated&&remote)content.append(node('p','Classements calculés le '+new Date(remote.generatedAt).toLocaleString('fr-FR')+' · TEST + SIM','rec-legend'));
  content.append(node('p',sourceLabel,'rec-legend'));
  dialog.replaceChildren(content);
  const focusRow=dialog.querySelector('.rec-new');if(state.view==='full'&&focusRow)focusRow.scrollIntoView({block:'nearest'});
@@ -293,22 +292,67 @@ function load(force=false){
  });
  return loading;
 }
-function open(){
+function open(refresh=true){
  if(!dialog){
   dialog=node('dialog',undefined,'rec-dialog');document.body.append(dialog);
   dialog.addEventListener('close',()=>{dialog.remove();dialog=null;state.preview=null;state.simulation=null;state.focus=null;state.announcements=[]});
   dialog.showModal();
  }
- load(true);render();
+ if(refresh)load(true);render();
 }
 function show(format=null){
  Object.assign(state,{format:category(format)||state.format,period:'all',view:'both',focus:null,announcements:[],current:0,preview:null,simulation:null});
  open();
 }
-function announce(ids){
- // TEST 2C: snapshot publié manuellement. Ne pas faire une fausse annonce
- // à partir d'un instantané antérieur ou de la communauté fictive.
- return false;
+async function hashId(value){
+ const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));
+ return Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('');
+}
+function confirmed(data,key,ids){
+ if(!data||!key)return [];
+ const found=[];
+ for(const [format] of GROUPS){
+  const m=serverModel(data,key,format,'all');
+  const rows=new Map([...m.personal,...m.top50.filter(r=>r.mine)].map(r=>[r.id,r]));
+  for(const id of ids)if(rows.has(id))found.push({format,id});
+ }
+ return found;
+}
+async function announce(ids){
+ // Seulement les nouvelles victoires éligibles de ce profil, avec consentement.
+ const id=identity();if(!id||!hooks.consent?.())return false;
+ let player;try{player=hooks.playerId?.();if(!player)return false;}catch{return false;}
+ const own=new Set(myRows().map(r=>r.id));
+ for(const game of new Set(ids)){
+  if(!own.has(game))continue;
+  const key=await hashId('game:'+player+'-'+game);
+  if(identity()!==id||!hooks.consent?.())return false;
+  pendingAnnouncements.set(key,{actor:id,until:Date.now()+5*60000});
+ }
+ if(pendingAnnouncements.size){lastPoll=0;void poll();}
+ return pendingAnnouncements.size>0;
+}
+async function poll(){
+ if(polling||document.hidden||!hooks)return;
+ const id=identity(),now=Date.now();
+ for(const [key,p] of pendingAnnouncements)if(p.actor!==id||p.until<now||!hooks.consent?.())pendingAnnouncements.delete(key);
+ if(!id||(!pendingAnnouncements.size&&!dialog?.open))return;
+ if(typeof navigator!=='undefined'&&navigator.onLine===false)return;
+ polling=true;
+ try{
+  if(pendingAnnouncements.size&&now-lastPoll>=12000){
+   lastPoll=now;try{await hooks.send?.()}catch{}
+   await load(true);
+  }else if(!pendingAnnouncements.size&&dialog?.open&&now-lastPoll>=60000){
+   lastPoll=now;await load(true);
+  }
+  if(!pendingAnnouncements.size||identity()!==id||source!=='firebase'||!hooks.consent?.()||!hooks.canAnnounce?.())return;
+  const found=confirmed(remote,playerKey,pendingAnnouncements.keys());
+  if(!found.length)return;
+  for(const item of found)pendingAnnouncements.delete(item.id);
+  Object.assign(state,{format:found[0].format,period:'all',view:'both',focus:found[0].id,announcements:found,current:0,preview:null,simulation:null});
+  open(false);
+ }finally{polling=false}
 }
 function simulate(){
  const now=Date.now(),format=state.format;
@@ -322,6 +366,7 @@ function simulate(){
 }
 function init(h){
  hooks=h;$('home-records').onclick=()=>show();$('stats-records-open').onclick=()=>show();
+ if(typeof setInterval==='function'&&!timer)timer=setInterval(()=>void poll(),3000);
 }
 window.CogikuRecordsTest=Object.freeze({...core,init,show,announce});
 })();
