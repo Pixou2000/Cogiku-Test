@@ -347,7 +347,10 @@ function comparison(body,r){
     const errors=node('span',String(g.errors)),aids=node('span',String(g.aids));
     if(g.errors>0)errors.className='daily-comparison-errors';
     if(g.aids>0)aids.className='daily-comparison-aids';
-    meta.append(errors,document.createTextNode(' / '),aids);
+    const values=g.errors>0?node('span'):meta;
+    if(values!==meta)values.className='criteria-warning';
+    values.append(errors,document.createTextNode(' / '),aids);
+    if(values!==meta)meta.append(values);
     if(partial&&p.total_cells){const pct=node('span',' ('+Math.round(100*p.filled_cells/p.total_cells)+'%)');pct.className='daily-comparison-pct';meta.append(pct);}
     td.append(time,meta);
    }else if(!Array.isArray(p.grid_details)&&(p.completed_grids>i||partial)){td.textContent='n.d.';missing=true;}

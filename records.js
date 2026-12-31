@@ -220,7 +220,9 @@ function renderTable(rows,personal){
   if(r.attempt!==1)attempt.className='rec-attempt-alert';
   if(r.errors>0)errors.className='rec-errors-alert';
   if(r.aids>0)aids.className='rec-aids-alert';
-  meta.append(attempt,node('span','/'),errors,node('span','/'),aids);
+  const values=r.attempt!==1||r.errors>0?node('span',undefined,'criteria-warning'):meta;
+  values.append(attempt,node('span','/'),errors,node('span','/'),aids);
+  if(values!==meta)meta.append(values);
   result.append(node('strong',time(r.timeMs),'rec-time'),meta);
  }
  if(!rows.length){const td=body.insertRow().insertCell();td.colSpan=3;td.className='rec-empty';td.textContent='Aucun record.';}
