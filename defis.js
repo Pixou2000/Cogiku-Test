@@ -190,13 +190,22 @@ async function startToday(){
 }
 function localChanged(){currentIdentity();if(data)save(data);renderHome();renderDialog();}
 function started(id){primeFirebase();if(!data)return;const items=data.participations.map(p=>p.run_id===id?{...p,status:'in_progress'}:p);save({...data,participations:items});renderHome()}
-async function ensureFinishPosition(id,date){
- if(actor!==id||rankPosition(rankCache.get(date),date)||!navigator.onLine)return;
+async function ensureFinishPosition(id,date,attempt=0){
+ if(currentIdentity()!==id)return;
+ // L'accusé de réception peut avoir déjà rempli rankCache. Dans ce cas
+ // actualiser l'écran, sans lecture supplémentaire ni retour prématuré.
+ if(rankPosition(rankCache.get(date),date)){renderFinishPosition(date);renderHome();return;}
+ if(!navigator.onLine)return;
  try{
   const result=await API.dailyRanking(date);
-  if(currentIdentity()!==id||!rankPosition(result,date))return;
+  if(currentIdentity()!==id)return;
+  if(!rankPosition(result,date))throw Error('Classement non confirmé');
   rankCache.set(date,result);renderFinishPosition(date);renderHome();warmFirebase(date);
- }catch{}
+ }catch{
+  // Deux reprises bornées si la fenêtre de fin est toujours affichée.
+  if(attempt<2&&currentIdentity()===id&&$('daily-finish-position')?.dataset.date===date)
+   setTimeout(()=>{if($('daily-finish-position')?.dataset.date===date&&currentIdentity()===id)void ensureFinishPosition(id,date,attempt+1);},8000);
+ }
 }
 function rememberFinishRanking(date,r){
  const snap=r.finish_ranking;if(!Array.isArray(snap?.ranking))return;const own=snap.ranking.filter(x=>x.mine===true);
@@ -204,7 +213,7 @@ function rememberFinishRanking(date,r){
  if(!snap||snap.date!==date||snap.ranking_version!=='2.6.4 TEST 1'||!Array.isArray(snap.ranking)||snap.total!==snap.ranking.length||own?.length!==1||!fields.every(k=>own[0][k]===r.result?.[k]))return;
  const result={...snap,source:'Fin du défi',published_at:Date.now()};
  finishSnapshots.set(date,{result,until:Date.now()+60000});
- rankCache.set(date,result);
+ rankCache.set(date,result);homeRankAt=Date.now();renderFinishPosition(date);
  if(finishSnapshots.size>12)finishSnapshots.delete(finishSnapshots.keys().next().value);
  if(rankCache.size>12)rankCache.delete(rankCache.keys().next().value);
 }
