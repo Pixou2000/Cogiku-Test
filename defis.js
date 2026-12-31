@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const API=window.CogitPartages,KEY='cogiku_daily_menu_v1';
 let ready=false,actor=null,data=null,inflight=null,scheduled=null,lastPoll=0,dialog=null,view='history',joining=false,revision=0,sending=null,selectedDate=null,returnView='history',rankState=null,rankSeq=0;
-let homeBusy=false,homeError='',busyLabel='Défi du jour';
+let historyVerified=false,homeBusy=false,homeError='',busyLabel='Défi du jour';
 let rankComparison=false;const rankCache=new Map(),finishSnapshots=new Map();let simulationConfirmed=false;
 const $=id=>document.getElementById(id);
 const node=(tag,t)=>{const n=document.createElement(tag);if(t!==undefined)n.textContent=t;return n};
@@ -11,7 +11,7 @@ const labelDate=date=>date.split('-').reverse().join('/');
 function currentIdentity(){
  let id=null;try{id=API.dailyIdentity()}catch{}
  if(id!==actor){
-  window.CogitFirebaseTest?.reset();window.CogitDailyGame?.resetPreload?.();actor=id;data=null;inflight=null;lastPoll=0;revision++;rankCache.clear();finishSnapshots.clear();simulationConfirmed=false;homeError='';
+  window.CogitFirebaseTest?.reset();window.CogitDailyGame?.resetPreload?.();actor=id;historyVerified=false;data=null;inflight=null;lastPoll=0;revision++;rankCache.clear();finishSnapshots.clear();simulationConfirmed=false;homeError='';
   if(dialog?.open)dialog.close();
   if(id)try{const saved=JSON.parse(window.CogitProfiles.storage.getItem(KEY)||'null');if(saved?.identity===id&&valid(saved.data))data=withLocal(saved.data)}catch{}
  }
@@ -70,6 +70,12 @@ function renderHome(){
  // les différentes phases ni faire apparaître d'autres commandes.
  s.textContent=[simulationLabel(),...(homeBusy?[]:[statusLabel(p),homeError])].filter(Boolean).join(' · ');s.hidden=!s.textContent;
  if(!homeBusy)h.hidden=!data?.participations?.length;
+ // Ne jamais déduire une absence de participation d'un cache vide ou d'une erreur réseau.
+ const invite=$('home-daily-invite');
+ if(invite){
+  let local=false;try{local=window.CogitDailyGame.entries().some(c=>c.daily?.identity===actor)}catch{}
+  invite.hidden=!(historyVerified&&!!actor&&!!t&&navigator.onLine&&!homeBusy&&!b.disabled&&!local&&data.participations.length===0);
+ }
 }
 function home(){return document.body.classList.contains('screen-home')&&!document.hidden}
 function needsPreload(t){
@@ -99,7 +105,7 @@ function refresh(force=false){
  if(data?.firebase_config)warmFirebase();
  if(!force&&lastPoll&&Date.now()-lastPoll<60000&&today())return Promise.resolve();
  lastPoll=Date.now();const rev=revision;
- const task=(async()=>{const r=await API.dailyMy();if(currentIdentity()!==id||rev!==revision)return;if(!valid(r))throw Error('Défi indisponible.');simulationConfirmed=true;save(r);preloadToday();renderHome();renderDialog();warmFirebase();flush()})().catch(e=>{if(task===inflight)lastPoll=0;throw e}).finally(()=>{if(task===inflight){inflight=null;renderHome();}});
+ const task=(async()=>{const r=await API.dailyMy();if(currentIdentity()!==id||rev!==revision)return;if(!valid(r))throw Error('Défi indisponible.');simulationConfirmed=true;save(r);historyVerified=true;preloadToday();renderHome();renderDialog();warmFirebase();flush()})().catch(e=>{if(task===inflight)lastPoll=0;throw e}).finally(()=>{if(task===inflight){inflight=null;renderHome();}});
  inflight=task;renderHome();return task;
 }
 function schedule(){
@@ -366,5 +372,5 @@ async function recordsDocument(method){
 }
 const recordsFixture=()=>recordsDocument("recordsFixture");
 const recordsSnapshot=()=>recordsDocument("recordsSnapshot");
-window.CogitDaily={init,onHome:schedule,refresh,localChanged,started,flush,showRanking:date=>open('ranking',date),dialogOpen:()=>!!dialog?.open,recordsFixture,recordsSnapshot};
+window.CogitDaily={isBusy:()=>!!sending||joining||!!inflight||homeBusy,init,onHome:schedule,refresh,localChanged,started,flush,showRanking:date=>open('ranking',date),dialogOpen:()=>!!dialog?.open,recordsFixture,recordsSnapshot};
 })();
