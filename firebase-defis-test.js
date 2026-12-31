@@ -107,7 +107,7 @@ function decode(data,date,g,own){
  const published=data?.published_at?.toMillis?.(),expires=data?.valid_until?.toMillis?.();
  assert(data?.ready===true&&Number.isFinite(published)&&Number.isFinite(expires)&&expires>now()&&expires-published<=300000&&published<=now()+30000&&typeof data.payload==='string','Miroir expiré ou invalide.');
  const r=JSON.parse(data.payload);
- assert(r.date===date&&[15000,20000,30000].includes(r.error_penalty_ms)&&[0,10000].includes(r.aid_penalty_ms)&&Array.isArray(r.ranking)&&r.total===r.ranking.length&&r.total>0,'Classement incompatible.');
+ assert(r.date===date&&[15000,20000,30000].includes(r.error_penalty_ms)&&[0,10000,30000].includes(r.aid_penalty_ms)&&(r.error_penalty_ms===20000?[10000,30000].includes(r.aid_penalty_ms):r.aid_penalty_ms===0)&&Array.isArray(r.ranking)&&r.total===r.ranking.length&&r.total>0,'Classement incompatible.');
  const seen=new Set();
  const ranking=r.ranking.map(p=>{
   assert(/^[a-f0-9]{64}$/.test(p.row_key||'')&&!seen.has(p.row_key)&&typeof p.pseudo==='string'&&Number.isInteger(p.rank)&&p.rank>=1&&p.rank<=r.total&&numeric.every(k=>Number.isFinite(p[k])&&p[k]>=0)&&p.completed_grids<=7,'Ligne de classement invalide.');

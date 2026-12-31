@@ -18,6 +18,7 @@ function currentIdentity(){
  return id;
 }
 function valid(r){
+ if(r?.definition?.aid_penalty_ms!=null)try{window.CogitDailyGame.aidPenalty(r.definition)}catch{return false;}
  return !!r&&r.definition&&/^\d{4}-\d{2}-\d{2}$/.test(r.definition.date)&&r.definition.mode==='normal'&&r.definition.duration_ms===1200000&&[15000,20000,30000].includes(r.definition.error_penalty_ms)&&Array.isArray(r.definition.grid_ids)&&r.definition.grid_ids.length===7&&Array.isArray(r.participations)&&(r.simulation_date==null||r.simulation_date===r.definition.date);
 }
 function withLocal(r){
