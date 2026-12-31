@@ -343,7 +343,11 @@ function comparison(body,r){
    const g=p.grid_details?.[i],partial=p.completed_grids===i&&p.completed_grids<7;
    if(g){
     const time=node('strong',duration(g.time_ms));if(p.completed_grids>i&&g.time_ms===best)time.className='daily-comparison-best';
-    const meta=node('div',g.errors+' / '+g.aids);meta.className='daily-comparison-meta';
+    const meta=node('div');meta.className='daily-comparison-meta';
+    const errors=node('span',String(g.errors)),aids=node('span',String(g.aids));
+    if(g.errors>0)errors.className='daily-comparison-errors';
+    if(g.aids>0)aids.className='daily-comparison-aids';
+    meta.append(errors,document.createTextNode(' / '),aids);
     if(partial&&p.total_cells){const pct=node('span',' ('+Math.round(100*p.filled_cells/p.total_cells)+'%)');pct.className='daily-comparison-pct';meta.append(pct);}
     td.append(time,meta);
    }else if(!Array.isArray(p.grid_details)&&(p.completed_grids>i||partial)){td.textContent='n.d.';missing=true;}

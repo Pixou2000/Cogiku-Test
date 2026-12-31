@@ -215,7 +215,13 @@ function renderTable(rows,personal){
   if(!personal)name.append(node('strong',r.pseudo,'rec-pseudo'));
   name.append(node('span',hooks.gridName(r.gridId),'rec-grid'));
   const result=tr.insertCell();
-  result.append(node('strong',time(r.timeMs),'rec-time'),node('small',r.attempt+'/'+r.errors+'/'+r.aids,'rec-meta'));
+  const meta=node('small',undefined,'rec-meta');
+  const attempt=node('span',String(r.attempt)),errors=node('span',String(r.errors)),aids=node('span',String(r.aids));
+  if(r.attempt!==1)attempt.className='rec-attempt-alert';
+  if(r.errors>0)errors.className='rec-errors-alert';
+  if(r.aids>0)aids.className='rec-aids-alert';
+  meta.append(attempt,node('span','/'),errors,node('span','/'),aids);
+  result.append(node('strong',time(r.timeMs),'rec-time'),meta);
  }
  if(!rows.length){const td=body.insertRow().insertCell();td.colSpan=3;td.className='rec-empty';td.textContent='Aucun record.';}
  return table;
