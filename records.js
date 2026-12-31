@@ -1,4 +1,4 @@
-/* Cogiku V2.7.0 TEST 3B — classements confirmés Firebase TEST + SIM. */
+/* Cogiku V2.7.0 TEST 3C.1 — classements confirmés Firebase TEST + SIM. */
 (()=>{'use strict';
 const GROUPS=[['2x3','3x2'],['3x3'],['3x4','4x3'],['4x4'],['4x5','5x4'],['5x5'],['5x6']];
 const PERIODS=[['7','7 jours'],['30','30 jours'],['12m','12 mois'],['all','Toujours']];
@@ -200,13 +200,13 @@ function time(ms){
  const sec=Math.floor(ms/1000),h=Math.floor(sec/3600),m=Math.floor(sec/60)%60,s=sec%60;
  return (h?h+':':'')+String(m).padStart(2,'0')+"'"+String(s).padStart(2,'0')+'"';
 }
-function renderTable(rows,personal){
+function renderTable(rows,personal,focus=state.focus){
  const table=node('table',undefined,'rec-table');
  const head=table.createTHead().insertRow();
  for(const h of ['Rg',personal?'Grille':'Joueur / grille','Jeu'])head.append(node('th',h));
  const body=table.createTBody();
  for(const r of rows){
-  const tr=body.insertRow(),highlight=r.mine&&r.id===state.focus;
+  const tr=body.insertRow(),highlight=r.mine&&r.id===focus;
   if(highlight){tr.className='rec-new';tr.setAttribute('aria-label','Nouveau record');}
   else if(r.mine&&!personal)tr.className='rec-mine';
   const rankCell=tr.insertCell();rankCell.append(node('strong',String(personal?r.personalRank:r.rank)));
@@ -233,9 +233,14 @@ function switchFocus(n){
 }
 function render(){
  if(!dialog?.open)return;
+ if(state.announcements.some(a=>a.profile&&a.profile!==profileIdentity())){state.focus=null;state.announcements=[];state.current=0;}
  if(identity()!==actor){remote=null;playerKey=null;source='local';load(true);}
  const simulated=!!state.simulation;
  const m=simulated?(()=>{const {now,own,others}=snapshot();return model(own,others,state.format,state.period,now)})():personalModel(remote,playerKey,state.format,state.period,myRows(),Date.now());
+ const item=state.announcements.find(a=>a.id===state.focus);
+ // Le même résultat porte son identifiant local avant publication, puis
+ // son identifiant haché dans le classement serveur. Garder la surbrillance.
+ const focus=item?.key&&[...m.personal,...m.top50].some(r=>r.mine&&r.id===item.key)?item.key:state.focus;
  const isNew=state.focus!==null;
  const title=state.simulation?'Simulation de record':isNew?'Nouveau record !':'Records de grilles';
  const content=node('div',undefined,'rec-content');
@@ -262,19 +267,23 @@ function render(){
   if(!sim.qualified)content.append(node('p','Aucun nouveau record : les classements ne s’ouvriraient pas automatiquement après la partie.','rec-simulation-note'));
  }
  if(isNew){
-  const community=m.community.find(r=>r.mine&&r.id===state.focus),personal=m.personal.find(r=>r.id===state.focus);
+  const community=m.community.find(r=>r.mine&&r.id===focus),personal=m.personal.find(r=>r.id===focus);
   const ranks=[personal?'Personnel : '+personal.personalRank+' / 10':null,community&&community.rank<=50?'Communauté : '+community.rank+' / 50':null].filter(Boolean).join(' · ');
   if(ranks)content.append(node('p',ranks,'rec-ranks'));
+  if(!simulated&&item&&!Number.isInteger(personal?.rank)&&!community){
+   const note=item.status==='pending'?'Rang communautaire en cours de calcul…':item.status==='private'?'Record personnel non partagé.':item.status==='expired'?'Rang communautaire non confirmé. Consulte Records ultérieurement.':null;
+   if(note)content.append(node('p',note,'rec-legend'));
+  }
  }
  const legend=node('p','Temps de jeu · tentative / erreurs / aides','rec-legend');content.append(legend);
  const columns=node('div',undefined,'rec-columns'+(state.view==='full'?' rec-full':''));
  if(state.view==='both'){
-  const personal=node('section',undefined,'rec-section');personal.append(node('h3','Personnel · 10'),renderTable(m.personal,true));
+  const personal=node('section',undefined,'rec-section');personal.append(node('h3','Personnel · 10'),renderTable(m.personal,true,focus));
   columns.append(personal);
  }
  const community=node('section',undefined,'rec-section');
- const shown=state.view==='full'?m.top50:window10(m.top50,state.focus);
- community.append(node('h3',state.view==='full'?'Communauté · Top 50':shown.length&&shown[0].rank!==1?'Communauté · '+shown[0].rank+'–'+shown.at(-1).rank:'Communauté · 10'),renderTable(shown,false));
+ const shown=state.view==='full'?m.top50:window10(m.top50,focus);
+ community.append(node('h3',state.view==='full'?'Communauté · Top 50':shown.length&&shown[0].rank!==1?'Communauté · '+shown[0].rank+'–'+shown.at(-1).rank:'Communauté · 10'),renderTable(shown,false,focus));
  columns.append(community);content.append(columns);
  if(state.view==='both')content.append(node('p','( ) : rang communautaire, même au-delà de 50. — : performance non classée dans la communauté.','rec-legend'));
  const actions=node('div',undefined,'rec-controls');
@@ -343,41 +352,83 @@ function confirmed(data,key,ids){
  }
  return found;
 }
-async function announce(ids){
- // Seulement les nouvelles victoires éligibles de ce profil, avec consentement.
- const id=identity();if(!id||!hooks.consent?.())return false;
- let player;try{player=hooks.playerId?.();if(!player)return false;}catch{return false;}
- const own=new Set(myRows().map(r=>r.id));
- for(const game of new Set(ids)){
-  if(!own.has(game))continue;
-  const key=await hashId('game:'+player+'-'+game);
-  if(identity()!==id||!hooks.consent?.())return false;
-  pendingAnnouncements.set(key,{actor:id,until:Date.now()+5*60000});
+function profileIdentity(){try{return hooks.profileIdentity?.()||identity()}catch{return null}}
+function deliver(){
+ if(!pendingAnnouncements.size)return;
+ const now=Date.now(),profile=profileIdentity(),id=identity();
+ const items=[...pendingAnnouncements.values()].filter(p=>p.profile===profile&&!p.shown&&p.until>=now);
+ if(!items.length)return;
+ const personal=myRows(),activeRemote=id===actor?remote:null,activeKey=id===actor?playerKey:null;
+ const found=items.filter(p=>{
+  const m=personalModel(activeRemote,activeKey,p.format,'all',personal,now);
+  return m.personal.some(r=>r.id===p.id||(p.key&&r.id===p.key))||
+    (p.status==='confirmed'&&m.top50.some(r=>r.mine&&r.id===p.key));
+ });
+ if(!found.length)return;
+ if(dialog?.open){
+  // Compléter le même résultat de défi sans rouvrir ni interrompre une
+  // consultation manuelle. Une autre annonce attend la fermeture.
+  if(!state.announcements.some(a=>a.batch&&a.batch===found[0].batch))return;
+  const same=found.filter(p=>state.announcements.some(a=>a.batch===p.batch));
+  for(const p of same){p.shown=true;state.announcements.push(p);}
+  if(same.length)render();
+  return;
  }
- if(pendingAnnouncements.size){lastPoll=0;void poll();}
- return pendingAnnouncements.size>0;
+ if(!hooks.canAnnounce?.())return;
+ for(const p of found)p.shown=true;
+ Object.assign(state,{format:found[0].format,period:'all',view:'both',focus:found[0].id,announcements:found,current:0,preview:null,simulation:null});
+ open(false);
+}
+async function announce(ids){
+ const profile=profileIdentity(),id=identity(),batch={};
+ if(!profile)return false;
+ for(const [key,p] of pendingAnnouncements)if(p.profile!==profile||p.until<Date.now())pendingAnnouncements.delete(key);
+ const own=new Map(myRows().map(r=>[r.id,r]));
+ const shared=!!id&&!!hooks.consent?.();
+ let player=null;try{if(shared)player=hooks.playerId?.();}catch{}
+ const created=[];
+ for(const game of new Set(ids)){
+  const r=own.get(game);if(!r||pendingAnnouncements.has(game))continue;
+  const p={id:game,format:category(r.format),profile,actor:id,batch,until:Date.now()+5*60000,shown:false,key:null,status:player?'pending':hooks.consent?.()?'expired':'private'};
+  pendingAnnouncements.set(game,p);created.push(p);
+ }
+ // Ne jamais attendre la transmission ou la lecture Firebase pour
+ // récompenser un résultat personnel déjà acquis.
+ deliver();
+ for(const p of created){
+  if(p.status!=='pending')continue;
+  try{p.key=await hashId('game:'+player+'-'+p.id);}catch{p.status='expired';}
+ }
+ if(created.length){lastPoll=0;void poll();}
+ return created.length>0;
 }
 async function poll(){
  if(polling||document.hidden||!hooks)return;
- const id=identity(),now=Date.now();
- for(const [key,p] of pendingAnnouncements)if(p.actor!==id||p.until<now||!hooks.consent?.())pendingAnnouncements.delete(key);
- if(!id||(!pendingAnnouncements.size&&!dialog?.open))return;
- if(typeof navigator!=='undefined'&&navigator.onLine===false)return;
+ const id=identity(),profile=profileIdentity(),now=Date.now();let changed=false;
+ for(const [key,p] of pendingAnnouncements){
+  if(p.profile!==profile){pendingAnnouncements.delete(key);continue;}
+  if(p.status==='pending'&&(p.actor!==id||!hooks.consent?.())){p.status=hooks.consent?.()?'expired':'private';changed=true;}
+  if(p.until<now&&p.status==='pending'){p.status='expired';changed=true;}
+ }
+ deliver();
+ const waiting=()=>[...pendingAnnouncements.values()].filter(p=>p.status==='pending'&&p.key&&p.profile===profile&&p.actor===id&&p.until>=Date.now());
+ const cleanup=()=>{const current=profileIdentity();for(const [key,p] of pendingAnnouncements)if(p.profile!==current||p.until<Date.now())pendingAnnouncements.delete(key);};
+ if(!id||(!waiting().length&&!dialog?.open)||navigator.onLine===false){cleanup();if(changed)render();return;}
  polling=true;
  try{
-  if(pendingAnnouncements.size&&now-lastPoll>=12000){
+  if(waiting().length&&now-lastPoll>=12000){
    lastPoll=now;try{await hooks.send?.()}catch{}
-   await load(true);
-  }else if(!pendingAnnouncements.size&&dialog?.open&&now-lastPoll>=60000){
+   if(identity()===id&&profileIdentity()===profile)await load(true);
+  }else if(!waiting().length&&dialog?.open&&now-lastPoll>=60000){
    lastPoll=now;await load(true);
   }
-  if(!pendingAnnouncements.size||identity()!==id||source!=='firebase'||!hooks.consent?.()||!hooks.canAnnounce?.())return;
-  const found=confirmed(remote,playerKey,pendingAnnouncements.keys());
-  if(!found.length)return;
-  for(const item of found)pendingAnnouncements.delete(item.id);
-  Object.assign(state,{format:found[0].format,period:'all',view:'both',focus:found[0].id,announcements:found,current:0,preview:null,simulation:null});
-  open(false);
- }finally{polling=false}
+  if(identity()!==id||profileIdentity()!==profile)return;
+  if(source==='firebase'&&hooks.consent?.()){
+   const items=waiting(),found=confirmed(remote,playerKey,items.map(p=>p.key));
+   for(const p of items)if(found.some(r=>r.id===p.key)){p.status='confirmed';changed=true;}
+  }
+  deliver();if(changed)render();
+ }finally{polling=false;cleanup()}
 }
 function simulate(){
  const now=Date.now(),format=state.format;
