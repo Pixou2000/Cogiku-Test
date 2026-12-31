@@ -161,7 +161,24 @@ function serverModel(data,playerKey,format,period){
  const personal=(Object.prototype.hasOwnProperty.call(d.personal,playerKey)?d.personal[playerKey]:[]).map((r,i)=>({...r,mine:true,personalRank:i+1}));
  return {personal,community:top50,top50};
 }
-const core={GROUPS,PERIODS,SCENARIOS,category,label,fixtureRows,decodeFixture,personalRows,cutoff,compare,rank,model,window10,qualifying,simulation,decodeSnapshot,serverModel,confirmed};
+// Le classement communautaire reste strictement le résultat publié. La
+// colonne personnelle réunit aussi les victoires locales jamais partagées.
+const scoreCompare=(a,b)=>a.attempt-b.attempt||a.aids-b.aids||a.errors-b.errors||a.timeMs-b.timeMs;
+function personalModel(data,playerKey,format,period,local,now){
+ const server=serverModel(data,playerKey,format,period);
+ const ownBest=rank(local,format,period,now);
+ const combined=new Map(server.personal.map(r=>[r.gridId,{...r,published:true}]));
+ for(const r of ownBest){
+  const known=combined.get(r.gridId);
+  // En cas d'égalité, garder la ligne serveur et son rang confirmé.
+  if(!known||scoreCompare(r,known)<0)combined.set(r.gridId,{...r,rank:null,published:false});
+ }
+ const sorted=[...combined.values()].sort((a,b)=>scoreCompare(a,b)||
+   (a.published&&b.published?a.rank-b.rank:a.published!==b.published?(a.published?-1:1):
+   a.date-b.date||a.id.localeCompare(b.id)));
+ return {...server,personal:sorted.slice(0,10).map((r,i)=>({...r,personalRank:i+1}))};
+}
+const core={GROUPS,PERIODS,SCENARIOS,category,label,fixtureRows,decodeFixture,personalRows,cutoff,compare,rank,model,window10,qualifying,simulation,decodeSnapshot,serverModel,personalModel,confirmed};
 if(typeof module!=='undefined'&&module.exports){module.exports=core;return;}
 const $=id=>document.getElementById(id);
 const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
@@ -193,7 +210,7 @@ function renderTable(rows,personal){
   if(highlight){tr.className='rec-new';tr.setAttribute('aria-label','Nouveau record');}
   else if(r.mine&&!personal)tr.className='rec-mine';
   const rankCell=tr.insertCell();rankCell.append(node('strong',String(personal?r.personalRank:r.rank)));
-  if(personal)rankCell.append(node('small','('+r.rank+')','rec-community-rank'));
+  if(personal)rankCell.append(node('small',Number.isInteger(r.rank)?'('+r.rank+')':'—','rec-community-rank'));
   const name=tr.insertCell();
   if(!personal)name.append(node('strong',r.pseudo,'rec-pseudo'));
   name.append(node('span',hooks.gridName(r.gridId),'rec-grid'));
@@ -210,12 +227,12 @@ function render(){
  if(!dialog?.open)return;
  if(identity()!==actor){remote=null;playerKey=null;source='local';load(true);}
  const simulated=!!state.simulation;
- const m=simulated?(()=>{const {now,own,others}=snapshot();return model(own,others,state.format,state.period,now)})():serverModel(remote,playerKey,state.format,state.period);
+ const m=simulated?(()=>{const {now,own,others}=snapshot();return model(own,others,state.format,state.period,now)})():personalModel(remote,playerKey,state.format,state.period,myRows(),Date.now());
  const isNew=state.focus!==null;
  const title=state.simulation?'Simulation de record':isNew?'Nouveau record !':'Records de grilles';
  const content=node('div',undefined,'rec-content');
  content.append(node('h2',title,'rec-title'+(isNew?' rec-title-new':'')));
- const banner=node('p',simulated?'SIMULATION · Joueurs fictifs, rangs simulés. Aucune écriture.':'TEST · Records réels des profils TEST · instantané serveur.','rec-banner');content.append(banner);
+ const banner=node('p',simulated?'SIMULATION · Joueurs fictifs, rangs simulés. Aucune écriture.':'TEST · Records personnels locaux et classements communautaires publiés.','rec-banner');content.append(banner);
  if(state.announcements.length>1){
   const nav=node('div',undefined,'rec-controls');
   const prev=button('←',()=>switchFocus(state.current-1));prev.disabled=state.current===0;
@@ -251,7 +268,7 @@ function render(){
  const shown=state.view==='full'?m.top50:window10(m.top50,state.focus);
  community.append(node('h3',state.view==='full'?'Communauté · Top 50':shown.length&&shown[0].rank!==1?'Communauté · '+shown[0].rank+'–'+shown.at(-1).rank:'Communauté · 10'),renderTable(shown,false));
  columns.append(community);content.append(columns);
- if(state.view==='both')content.append(node('p','( ) : rang communautaire, même au-delà de 50.','rec-legend'));
+ if(state.view==='both')content.append(node('p','( ) : rang communautaire, même au-delà de 50. — : performance non classée dans la communauté.','rec-legend'));
  const actions=node('div',undefined,'rec-controls');
  actions.append(button(state.view==='full'?'Retour aux deux listes':'Voir le Top 50',()=>{state.view=state.view==='both'?'full':'both';render()}));
  actions.append(button('Actualiser',()=>{load(true);render()}));
@@ -264,7 +281,7 @@ function render(){
   if(state.simulation)actions.append(button('Quitter la simulation',()=>show(state.format)));
  }
  actions.append(button('Fermer',()=>dialog.close()));content.append(actions);
- const sourceLabel=simulated?'Simulation locale — aucun résultat réel publié':source==='firebase'?'Firebase TEST · '+readMs+' ms':source==='pending'?'Connexion Firebase TEST…':remote?'Firebase indisponible — dernier instantané affiché':'Firebase indisponible — aucun classement chargé';
+ const sourceLabel=simulated?'Simulation locale — aucun résultat réel publié':source==='firebase'?'Firebase TEST · '+readMs+' ms':source==='pending'?'Connexion Firebase TEST…':remote?'Firebase indisponible — dernier instantané affiché':'Firebase indisponible — aucun classement communautaire chargé';
  if(!simulated&&remote)content.append(node('p','Classements calculés le '+new Date(remote.generatedAt).toLocaleString('fr-FR')+' · TEST + SIM','rec-legend'));
  content.append(node('p',sourceLabel,'rec-legend'));
  dialog.replaceChildren(content);
